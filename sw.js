@@ -1,6 +1,6 @@
 // Keeps the app opening from the home screen, also with a weak connection at the court.
 // Live scores never pass through here: only the app's own files do.
-const CACHE = 'homiezzz-v3';
+const CACHE = 'homiezzz-v4';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'osare-logo.png', 'fonts/anton.woff', 'fonts/dmsans.woff'];
 
 self.addEventListener('install', (e) => {

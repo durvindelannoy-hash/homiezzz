@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Homiezzz padel scoreboard</title>
-<meta name="claude:search" content="Scoreboard app for a mini padel tournament with four, five or six players who rotate partners. You enter the names, pick the court, tap in the games of each match on a drawing of the court, and the app ranks everyone and fills in the semi-final and final. It also keeps a list of the courts played at. Deep blue court with a ball yellow score button and five tabs for play, matches, ranking, setup and info. Also called an Americano or round robin score sheet.">
+<meta name="claude:search" content="Scoreboard app for a mini padel tournament with four, five or six players who rotate partners. Players make a profile with an avatar, check in when they arrive, and the order of arrival sets who plays with whom. You tap in the games of each match on a drawing of the court, and the app ranks everyone and fills in the semi-final and final. It also keeps a list of the courts played at. Deep blue court with a ball yellow score button and five tabs for play, matches, ranking, setup and info. Also called an Americano or round robin score sheet.">
 <meta name="theme-color" content="#0a1a45">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Homiezzz">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -24,6 +24,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 html,body{overscroll-behavior:none}
+:root{--sat:env(safe-area-inset-top,0px)}
 /* An installed iPhone app can get a window that stops short of the bottom of the screen. These rules stretch the page over the whole screen again. */
 html.app{height:var(--fullh,100%)}
 @supports (height:100lvh){
@@ -47,8 +48,9 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 claude-header{--claude-background:var(--navy);--claude-color:#fff;--claude-font-family:var(--body);flex:none;background:var(--navy);color:#fff;border-bottom:3px solid var(--ball);padding-top:env(safe-area-inset-top)}
 claude-header:not(:defined){display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 9px}
 html.app claude-header:not(:defined){padding-top:calc(14px + env(safe-area-inset-top))}
-/* A solid strip pinned over the status bar. Newer iPhones otherwise blur whatever sits just below the clock. */
-.topcap{position:fixed;z-index:30;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top));background:var(--navy);pointer-events:none}
+/* An installed iPhone app blurs the top of the page unless a pinned, full width, solid bar of more than 10px touches the top edge.
+   This strip is that bar. It stays above everything else, and the status bar takes its colour. */
+.topcap{position:fixed;z-index:80;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top));background-color:var(--navy);pointer-events:none}
 .brand{display:grid;gap:3px;min-width:0}
 .wm{font:400 25px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
 .wm i{font-style:normal}
@@ -63,28 +65,24 @@ html.app claude-header:not(:defined){padding-top:calc(14px + env(safe-area-inset
 @keyframes pulse{to{opacity:.15}}
 .notice{flex:none;background:var(--tint);border-bottom:1px solid var(--line);padding:9px 16px;font-size:13.5px}
 .notice p{max-width:528px;margin:0 auto}
-.getapp{flex:none;background:var(--tint);border-bottom:1px solid var(--line);font-size:13.5px;font-weight:600}
-.getapp div{display:flex;align-items:center;gap:8px;max-width:560px;margin:0 auto;padding:3px 4px 3px 16px}
-.getapp span{flex:1;min-width:0}
-.getapp .go{flex:none;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:700;font-size:13px}
-.getapp .x{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:var(--muted)}
-.getapp .x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.mebtn{flex:none;width:38px;height:38px;margin-left:8px;padding:0;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:0;background:rgba(255,255,255,.13);color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.4)}
+.mebtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mebtn .av{width:100%;height:100%}
+.av{display:inline-block;flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--tint);vertical-align:middle}
+.av svg,.av img{display:block;width:100%;height:100%;object-fit:cover}
+.ring{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--tint);color:var(--muted);font:400 17px/1 var(--display)}
 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 .view{max-width:560px;margin:0 auto;padding:16px 16px 30px;display:grid;gap:26px;align-content:start}
 .view>*{min-width:0}
 .sec{display:grid;gap:10px}
 </style>
-<i class="topcap" aria-hidden="true"></i>
+<i class="topcap" id="topcap" aria-hidden="true"></i>
 <claude-header>
   <span class="brand"><span class="wm">Homie<i>z</i><i>z</i><i>z</i></span><span class="when" id="when"></span></span>
   <span class="chip conn" id="status" role="status">Connecting</span>
+  <button type="button" class="mebtn" id="me-btn" aria-label="Your profile"></button>
 </claude-header>
 <div class="notice" id="notice" hidden><p id="notice-text"></p></div>
-<div class="getapp" id="getapp" hidden><div>
-  <span>Get the Homiezzz app</span>
-  <button type="button" class="go" id="getapp-go">Show me how</button>
-  <button type="button" class="x" id="getapp-x" aria-label="Hide this tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-</div></div>
 
 <main id="main">
 
@@ -92,6 +90,16 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 #v-court{--ch:calc((min(100vw,560px) - 42px)/2);display:flex;flex-direction:column;gap:14px;min-height:100%;padding-bottom:16px}
 #v-court>*{flex:none}
 #v-court>.court{flex:1 0 auto}
+.lobby{display:grid;gap:10px;padding:13px 14px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.lobby h2{font-size:22px}
+.seats{display:flex;gap:4px}
+.seat{flex:1;min-width:0;display:grid;justify-items:center;align-content:start;gap:5px;text-align:center}
+.seat .av,.seat .ring{width:min(44px,100%);height:auto;aspect-ratio:1}
+.seat.open .ring{border-style:dashed;background:none}
+.seat span:last-child{max-width:100%;font-size:11.5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat.open span:last-child{font-weight:500;color:var(--muted)}
+.seat.me span:last-child{color:var(--accent)}
+.lobby .btn{flex:1 1 150px}
 .prog{display:flex;gap:4px}
 .prog i{flex:1;height:5px;border-radius:3px;background:var(--line)}
 .prog i.ko{margin-left:7px}
@@ -122,6 +130,8 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .pl.p1{left:15.25%;top:50%}
 .pl.p2{left:50%;top:0}
 .pl.p3{left:50%;top:50%}
+.pl .top{display:flex;align-items:center;gap:6px}
+.pl .av{width:clamp(24px,8.5cqw,42px);height:auto;aspect-ratio:1;box-shadow:0 0 0 2px rgba(255,255,255,.92)}
 .pl b{font:400 13px/1 var(--display);letter-spacing:.08em;padding:3px 7px 2px;border-radius:4px;background:rgba(255,255,255,.2)}
 .pl span{font-weight:600;font-size:clamp(13px,4.3cqw,19px);line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pl.tbd span{font-weight:500;opacity:.78}
@@ -149,6 +159,17 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .nextup h2{font-size:20px}
 </style>
 <section class="view" id="v-court">
+  <div class="lobby" id="lobby" hidden>
+    <div class="head"><h2>Check-in</h2><span class="cap" id="lobby-count"></span></div>
+    <div class="seats" id="seats"></div>
+    <p class="cap" id="lobby-note"></p>
+    <div class="btns">
+      <button type="button" class="btn" id="ci-btn" hidden>Check in</button>
+      <button type="button" class="btn" id="ci-profile" hidden>Create your profile</button>
+      <button type="button" class="btn ghost" id="ci-mode" hidden></button>
+    </div>
+    <button type="button" class="link" id="ci-undo" hidden>Undo my check-in</button>
+  </div>
   <div class="prog" id="prog" aria-hidden="true"></div>
   <div class="now">
     <button type="button" class="nav" id="prev" aria-label="Previous match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -159,10 +180,10 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
     <i class="ln sl"></i><i class="ln sr"></i><i class="ln cl"></i><i class="net"></i>
     <output class="sc sa idle" id="sc-a">0</output>
     <output class="sc sb idle" id="sc-b">0</output>
-    <div class="pl p0" id="pl-0"><b></b><span></span></div>
-    <div class="pl p1" id="pl-1"><b></b><span></span></div>
-    <div class="pl p2" id="pl-2"><b></b><span></span></div>
-    <div class="pl p3" id="pl-3"><b></b><span></span></div>
+    <div class="pl p0" id="pl-0"><div class="top"><b></b></div><span></span></div>
+    <div class="pl p1" id="pl-1"><div class="top"><b></b></div><span></span></div>
+    <div class="pl p2" id="pl-2"><div class="top"><b></b></div><span></span></div>
+    <div class="pl p3" id="pl-3"><div class="top"><b></b></div><span></span></div>
   </div>
   <div class="pads">
     <div class="pad">
@@ -235,6 +256,7 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .rank tr.cut td{border-top:2px solid var(--muted)}
 .who{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font:600 15.5px/1.25 var(--body);letter-spacing:0;overflow-wrap:anywhere}
 .badge{display:inline-grid;place-items:center;flex:none;min-width:26px;height:26px;padding:1px 5px 0;border-radius:6px;background:var(--tint);color:var(--accent);font:400 16px/1 var(--display)}
+.who .av{width:26px;height:26px}
 .pill{display:inline-block;padding:4px 9px;border-radius:999px;font:700 12px/1.2 var(--body);letter-spacing:0;white-space:nowrap}
 .pill.f{background:var(--accent);color:var(--bg)}
 .pill.s{background:var(--tint);color:var(--accent)}
@@ -262,7 +284,7 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .name{display:flex;align-items:center;gap:8px;min-width:0}
-.name input,.sched input,.sched select,.box input[type="text"]{display:block;width:100%;min-width:0;max-width:100%;height:46px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background-color:var(--surface);font:500 16px/44px var(--body);color:var(--ink);text-align:left;-webkit-appearance:none;appearance:none}
+.name input,.sched input,.sched select,.box input[type="text"],.fld{display:block;width:100%;min-width:0;max-width:100%;height:46px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background-color:var(--surface);font:500 16px/44px var(--body);color:var(--ink);text-align:left;-webkit-appearance:none;appearance:none}
 .name input{font-weight:400}
 input::-webkit-date-and-time-value{text-align:left}
 .sched select{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f8db5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:18px}
@@ -297,6 +319,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .hr small:empty{display:none}
 .del{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--warn)}
 .del svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.rost{border-top:1px solid var(--line)}
+.rr{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.rr .av,.rr .ring{width:36px;height:36px}
+.rr .rn{flex:1;min-width:0;font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
+.rr .rn.none{font-weight:500;color:var(--muted)}
+.gadd{display:flex;gap:8px}
+.gadd .fld{flex:1}
+.gadd .btn{flex:none}
 </style>
 <section class="view" id="v-players" hidden>
   <div class="sec">
@@ -310,6 +340,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     </div>
     <p class="cap" id="mode-cap"></p>
     <div class="names" id="names"></div>
+    <div class="rost" id="rost" hidden></div>
+    <div class="sched" id="rost-add" hidden>
+      <label class="wide" for="ci-pick">Check in a player<select id="ci-pick"></select></label>
+      <label class="wide" for="guest-name">Add a guest without the app
+        <span class="gadd"><input type="text" class="fld" id="guest-name" maxlength="24" placeholder="Name" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button type="button" class="btn ghost" id="guest-add">Add</button></span>
+      </label>
+    </div>
+    <p class="cap" id="names-cap"></p>
   </div>
   <div class="sec">
     <h2>When and where</h2>
@@ -340,7 +378,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       <textarea id="copy-text" readonly></textarea>
     </div>
     <div class="box" id="new-box" hidden>
-      <p>Clear every score and line-up for a new tournament? The names stay. The tournament that was played is kept under Where we played.</p>
+      <p id="new-text"></p>
       <div class="btns">
         <button type="button" class="btn" id="new-yes">Clear scores</button>
         <button type="button" class="btn ghost" id="new-no">Keep them</button>
@@ -375,7 +413,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .steps li{counter-increment:s;display:grid;grid-template-columns:22px minmax(0,1fr) 26px;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:15px;line-height:1.35}
 .steps li::before{content:counter(s);font:400 24px/1 var(--display);color:var(--muted)}
 .steps svg{width:26px;height:26px;fill:none;stroke:var(--accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.coach{position:fixed;z-index:60;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:16px 20px 96px;border:0;border-radius:0;background:rgba(5,14,44,.95);color:#fff;text-align:center}
+.coach{position:fixed;z-index:75;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:16px 20px 96px;border:0;border-radius:0;background:rgba(5,14,44,.95);color:#fff;text-align:center}
 .coach.top{justify-content:flex-start;padding:84px 20px 16px}
 .coach b{font:400 28px/1.1 var(--display);letter-spacing:.02em}
 .coach span{max-width:30ch;font-size:15.5px;line-height:1.4}
@@ -401,25 +439,13 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <img src="icon-192.png" alt="" width="66" height="66">
     <div>
       <h2>Homiezzz Padel</h2>
-      <p class="cap">The live scoreboard of our mini padel tournament. Version 3.0, January 2027.</p>
+      <p class="cap">The live scoreboard of our mini padel tournament. Version 4.0, January 2027.</p>
     </div>
   </div>
   <div class="sec" id="install" hidden>
-    <h2 id="install-title">Put it on your home screen</h2>
-    <p id="install-text"></p>
-    <ol class="steps" id="ios-steps" hidden>
-      <li><span>Tap <b>Share</b> in the Safari bar. On newer iPhones it sits behind the button with the three dots.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5.5a1 1 0 00-1 1v8a1 1 0 001 1h13a1 1 0 001-1v-8a1 1 0 00-1-1H17"/></svg></li>
-      <li><span>Scroll down and tap <b>Add to Home Screen</b>.</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></li>
-      <li><span>Tap <b>Add</b>. Leave Open as Web App switched on.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></li>
-    </ol>
-    <div class="btns">
-      <button type="button" class="btn" id="install-btn" hidden>Install app</button>
-      <a class="btn" id="open-safari" href="#info" hidden>Open in Safari</a>
-      <a class="btn" id="open-chrome" href="#info" hidden>Open in Chrome</a>
-      <button type="button" class="btn" id="ios-show" hidden>Show me where to tap</button>
-      <button type="button" class="btn ghost" id="copy-link" hidden>Copy the link</button>
-    </div>
-    <p class="cap" id="install-note" hidden></p>
+    <h2>On your home screen</h2>
+    <p class="cap" id="info-install-text"></p>
+    <div class="btns"><button type="button" class="btn" id="install-open">Show the install steps</button></div>
   </div>
   <div class="sec" id="share-sec" hidden>
     <h2>Share the app</h2>
@@ -435,6 +461,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       <li>With six players, 3rd and 4th first play 5th and 6th in a semi-final. The winners meet 1st and 2nd in the final.</li>
       <li>With five players, 5th rests during the final.</li>
       <li>Any knockout line-up can be changed by hand on the Play screen.</li>
+      <li>The check-in decides the order. The first one to check in is player A, the next one B. The order locks when the first score goes in.</li>
       <li>New tournament on the Setup screen clears the scores and keeps the date, the court and the champions under Where we played.</li>
     </ul>
   </div>
@@ -442,7 +469,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <h2>Good to know</h2>
     <ul class="rules">
       <li>Everyone with the link can enter and change names and scores, so share it with the group only.</li>
-      <li>The app stores the names, scores and courts you enter, and nothing else.</li>
+      <li>Profile pictures and names are visible to everyone who has the link.</li>
+      <li>The app stores the profiles, names, scores and courts you enter, and nothing else.</li>
+      <li>A profile lives on the phone it was made on. On a new phone, open your profile and choose I already have a profile.</li>
     </ul>
   </div>
   <div class="credit">
@@ -465,6 +494,122 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .tab[aria-current="page"]{color:var(--ink)}
 .tab[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:50%;width:30px;height:3px;margin-left:-15px;border-radius:0 0 3px 3px;background:var(--ink)}
 </style>
+<style>
+.sheet{position:fixed;z-index:50;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--bg);color:var(--ink)}
+.sheet-in{max-width:560px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.sheet-in>*{min-width:0}
+.me-top{display:flex;align-items:center;gap:16px}
+.me-top .av{width:104px;height:104px;box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px var(--accent)}
+.me-top label{flex:1;min-width:0;display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg.words button{font:700 14px/1 var(--body);padding:0 18px}
+#av-rows{display:grid;gap:10px}
+.orow{display:grid;gap:3px;min-width:0}
+.opts{display:flex;gap:9px;min-width:0;overflow-x:auto;padding:5px 5px 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.opts::-webkit-scrollbar{display:none}
+.opts button{flex:none;width:46px;height:46px;padding:0;overflow:hidden;border:0;border-radius:50%;background:var(--tint);box-shadow:0 0 0 1.5px var(--line)}
+.opts button svg{display:block;width:100%;height:100%}
+.opts .sw{width:38px;height:38px;margin:4px 0}
+.opts button[aria-pressed="true"]{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--accent)}
+.plist{display:grid;gap:6px}
+.pbtn{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:left;font-weight:600}
+.pbtn .av{width:34px;height:34px}
+.sheet .foot{display:flex;flex-wrap:wrap;gap:6px 18px}
+.sheet .acts{position:sticky;bottom:0;z-index:1;margin:0 -16px;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -1px 0 var(--line)}
+.sheet .acts .hint{flex:0 0 100%}
+.landing{--bg:#07143a;--surface:#0d1f50;--ink:#f2f5ff;--muted:#a5b3dc;--line:#223a7e;--tint:#142a66;--accent:#8db3ff;--warn:#ffb65c;color-scheme:dark;position:fixed;z-index:70;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--navy);color:var(--ink)}
+.land-in{max-width:460px;margin:0 auto;padding:calc(38px + env(safe-area-inset-top)) 20px calc(30px + env(safe-area-inset-bottom));display:grid;gap:20px}
+.land-in>*{min-width:0}
+.hero{display:grid;justify-items:center;gap:12px;text-align:center}
+.hero img{width:92px;height:92px;border-radius:22px;box-shadow:0 20px 30px -18px #000}
+.hero .wm{font-size:48px}
+.hero p:last-child{max-width:30ch;font-size:16.5px;line-height:1.4;color:var(--muted)}
+.os{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.os button{min-height:62px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:400 24px/1 var(--display);letter-spacing:.03em}
+.os button[aria-pressed="true"]{border-color:#fff;background:#fff;color:var(--navy)}
+.land-panel{display:grid;gap:12px}
+.landing h2{font-size:22px}
+.steps.plain li{grid-template-columns:22px minmax(0,1fr)}
+.steps .dots{fill:var(--accent);stroke:none}
+.land-by{text-align:center;font-size:12.5px;color:var(--muted)}
+</style>
+<div class="sheet" id="me-sheet" role="dialog" aria-modal="true" aria-labelledby="me-title" hidden><div class="sheet-in">
+  <div class="head"><h2 id="me-title">Your profile</h2><button type="button" class="link" id="me-close">Close</button></div>
+  <p class="cap" id="me-lead"></p>
+  <div class="me-top">
+    <span class="av" id="me-prev"></span>
+    <label for="me-name">Your name<input type="text" class="fld" id="me-name" maxlength="24" autocomplete="given-name" autocapitalize="words" enterkeyhint="done"></label>
+  </div>
+  <div class="seg words" id="me-kind" role="group" aria-label="Your picture">
+    <button type="button" id="kind-av" aria-pressed="true">Avatar</button>
+    <button type="button" id="kind-ph" aria-pressed="false">Photo</button>
+  </div>
+  <div class="sec" id="av-maker">
+    <div id="av-rows"></div>
+    <div class="btns"><button type="button" class="btn ghost" id="av-rand">Surprise me</button></div>
+  </div>
+  <div class="sec" id="ph-maker" hidden>
+    <input type="file" id="ph-file" accept="image/*" hidden>
+    <div class="btns"><button type="button" class="btn ghost" id="ph-pick">Take or choose a photo</button></div>
+    <p class="cap">The photo is cut to a small square. Everyone who has the link can see it.</p>
+  </div>
+  <div class="btns acts">
+    <p class="hint" id="me-hint" hidden></p>
+    <button type="button" class="btn" id="me-save">Save profile</button>
+    <button type="button" class="btn ghost" id="me-skip" hidden>Not now</button>
+  </div>
+  <div class="foot">
+    <button type="button" class="link" id="me-claim-open">I already have a profile</button>
+    <button type="button" class="link" id="me-remove" hidden>Remove my profile</button>
+  </div>
+  <div class="sec" id="me-claim" hidden>
+    <p class="cap" id="me-claim-cap"></p>
+    <div class="plist" id="me-claim-list"></div>
+  </div>
+</div></div>
+
+<div class="landing" id="landing" hidden><div class="land-in">
+  <div class="hero">
+    <img src="icon-192.png" alt="" width="92" height="92">
+    <p class="wm">Homie<i>z</i><i>z</i><i>z</i></p>
+    <p>The live scoreboard of our mini padel tournament. Put it on your phone like any other app.</p>
+  </div>
+  <div class="os" role="group" aria-label="Your phone">
+    <button type="button" id="os-ios" aria-pressed="false">iPhone</button>
+    <button type="button" id="os-android" aria-pressed="false">Android</button>
+  </div>
+  <div class="land-panel">
+    <p id="install-text"></p>
+    <ol class="steps" id="ios-steps" hidden>
+      <li><span>Tap <b>Share</b> in the Safari bar. On newer iPhones it sits behind the button with the three dots.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5.5a1 1 0 00-1 1v8a1 1 0 001 1h13a1 1 0 001-1v-8a1 1 0 00-1-1H17"/></svg></li>
+      <li><span>Scroll down and tap <b>Add to Home Screen</b>.</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></li>
+      <li><span>Tap <b>Add</b>. Leave Open as Web App switched on.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></li>
+    </ol>
+    <ol class="steps" id="and-steps" hidden>
+      <li><span>Open the <b>menu</b> of Chrome, the three dots at the top right.</span><svg class="dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></li>
+      <li><span>Tap <b>Add to Home screen</b> or <b>Install app</b>.</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></li>
+      <li><span>Tap <b>Install</b>.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></li>
+    </ol>
+    <div class="btns">
+      <button type="button" class="btn" id="install-btn" hidden>Install app</button>
+      <a class="btn" id="open-safari" href="#install" hidden>Open in Safari</a>
+      <a class="btn" id="open-chrome" href="#install" hidden>Open in Chrome</a>
+      <button type="button" class="btn" id="ios-show" hidden>Show me where to tap</button>
+      <button type="button" class="btn ghost" id="copy-link" hidden>Copy the link</button>
+    </div>
+    <p class="cap" id="install-note" hidden></p>
+  </div>
+  <div class="sec">
+    <h2>After that</h2>
+    <ol class="steps plain">
+      <li><span>Open Homiezzz from your home screen.</span></li>
+      <li><span>Make your profile, with a photo or an avatar.</span></li>
+      <li><span>Check in when you arrive at the court. The first one in is player A.</span></li>
+    </ol>
+  </div>
+  <button type="button" class="link" id="land-skip">Continue in the browser</button>
+  <p class="land-by">Developed by osAre Dutch Caribbean B.V.</p>
+</div></div>
+
 <button type="button" class="coach" id="coach" hidden>
   <b>Tap Share in the Safari bar</b>
   <span id="coach-text">It is in the bar at the bottom. If you see three dots there, tap those first, then Share. After that, Add to Home Screen.</span>
@@ -587,9 +732,86 @@ function summary(n, docs, dateText, nm) {
 }
 /*LOGIC-END*/
 
+/*AVATAR-START*/
+// Home made avatars. A profile stores seven digits: ground, skin, hair style, hair colour, beard, extra and mood.
+// Only these digits travel between phones. The drawing itself is built here from fixed shapes.
+var AV = {
+  bg: ['#2066de', '#0a1a45', '#e0f23d', '#16a38a', '#f0643c', '#7a5af5', '#4fb6f0', '#f2c879'],
+  skin: ['#f9d9bd', '#efc29c', '#dba571', '#bd7f4f', '#8e5c36', '#5f3c23'],
+  hair: ['#1d1b22', '#3c2a1f', '#6e4a2c', '#a9773f', '#dcb65e', '#b84a30', '#bfc2ca'],
+  count: [8, 6, 10, 7, 5, 7, 4],
+  label: ['Colour', 'Skin', 'Hair', 'Hair colour', 'Beard', 'Extra', 'Mood']
+};
+function avParse(s) {
+  var out = [];
+  for (var i = 0; i < 7; i++) {
+    var v = typeof s === 'string' ? parseInt(s.charAt(i), 36) : NaN;
+    out.push(v >= 0 && v < AV.count[i] ? v : 0);
+  }
+  return out;
+}
+function avText(a) { return a.map(function (v) { return v.toString(36); }).join(''); }
+// A steady starting avatar for somebody who has not made one, taken from the letters of an id.
+function avFrom(seed) {
+  var h = 7, a = [];
+  for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 1000003;
+  for (i = 0; i < 7; i++) { a.push(h % AV.count[i]); h = Math.floor(h / AV.count[i]) + 17 * (i + 1); }
+  a[4] = 0; a[5] = a[5] === 2 ? 0 : a[5];
+  return a;
+}
+function avSvg(a) {
+  var bg = AV.bg[a[0]], skin = AV.skin[a[1]], st = a[2], hair = AV.hair[a[3]], face = a[4], ex = a[5], mood = a[6];
+  var light = a[0] === 2 || a[0] === 6 || a[0] === 7, shirt = light ? '#0a1a45' : '#ffffff', pop = a[0] === 2 ? '#0a1a45' : '#e0f23d', ink = '#1d1b22';
+  var crop = 'M30 45C28 27 39 19 50 19s22 8 20 26c-3-8-9-13-20-13s-17 5-20 13z';
+  var side = 'M29 47C27 28 38 18 52 19c12 1 20 9 19 25-3-6-7-11-15-13-8 6-18 8-27 16z';
+  var o = ['<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="' + bg + '"/>'];
+  // hair that falls behind the head
+  if (st === 3) o.push('<g fill="' + hair + '"><circle cx="50" cy="30" r="25"/><circle cx="28" cy="39" r="10"/><circle cx="72" cy="39" r="10"/></g>');
+  if (st === 4) o.push('<path fill="' + hair + '" d="M26 46C24 24 38 15 50 15s26 9 24 31l2 31c-5 4-12 4-14 0V48H38v29c-2 4-9 4-14 0z"/>');
+  if (st === 6) o.push('<path fill="' + hair + '" d="M66 23c15-2 21 13 15 32-3-10-8-15-15-17z"/>');
+  if (st === 8) o.push('<path fill="' + hair + '" d="M25 52C21 27 37 15 50 15s29 12 25 37c2 9-2 15-8 15V44H33v23c-6 0-10-6-8-15z"/>');
+  if (st === 9) o.push('<g fill="' + hair + '"><rect x="22" y="30" width="6.5" height="45" rx="3.2"/><rect x="29.5" y="34" width="6.5" height="44" rx="3.2"/><rect x="64" y="34" width="6.5" height="44" rx="3.2"/><rect x="71.5" y="30" width="6.5" height="45" rx="3.2"/></g>');
+  // shirt, neck, ears and head
+  o.push('<path fill="' + shirt + '" d="M16 100c0-17 15-24 34-24s34 7 34 24z"/>');
+  o.push('<path fill="' + skin + '" d="M42 60h16v17c0 5-16 5-16 0z"/><path opacity=".13" d="M42 66c5 5 11 5 16 0v5c-5 5-11 5-16 0z"/>');
+  o.push('<g fill="' + skin + '"><circle cx="30" cy="48" r="5"/><circle cx="70" cy="48" r="5"/><rect x="30" y="23" width="40" height="48" rx="20"/></g>');
+  if (ex === 6) o.push('<circle cx="29.5" cy="54.5" r="2.5" fill="#f4c430"/>');
+  // beard
+  if (face === 1) o.push('<path fill="' + hair + '" opacity=".3" d="M30.5 52c0 14 8 19 19.5 19s19.5-5 19.5-19c-3 9-10 12-19.5 12s-16.5-3-19.5-12z"/>');
+  if (face === 4) o.push('<path fill="' + hair + '" d="M30 50c0 17 9 22 20 22s20-5 20-22c-2 6-6 8-11 7-3-2.5-15-2.5-18 0-5 1-9-1-11-7z"/>');
+  if (face === 3) o.push('<path fill="' + hair + '" d="M44 63c2-2 10-2 12 0 0 6-3 8-6 8s-6-2-6-8z"/>');
+  if (face === 2 || face === 3) o.push('<path fill="' + hair + '" d="M41 59c3-3.5 7-3 9-1 2-2 6-2.5 9 1-3 2.5-6.5 2-9 .5-2.5 1.5-6 2-9-.5z"/>');
+  if (face >= 3) o.push('<ellipse cx="50" cy="63.5" rx="6" ry="3" fill="' + skin + '"/>');
+  // hair on top
+  if (ex !== 3) {
+    if (st === 1 || st === 3 || st === 4 || st === 5 || st === 6 || st === 9) o.push('<path fill="' + hair + '" d="' + crop + '"/>');
+    if (st === 2 || st === 8) o.push('<path fill="' + hair + '" d="' + side + '"/>');
+    if (st === 5) o.push('<circle cx="50" cy="13" r="8.5" fill="' + hair + '"/>');
+    if (st === 7) o.push('<path fill="' + hair + '" opacity=".55" d="M30.5 43C29 28 39 22 50 22s21 6 19.5 21c-3-7-9-11-19.5-11s-16.5 4-19.5 11z"/>');
+  }
+  // face
+  var y = face === 2 || face === 3 ? 64 : 62;
+  if (ex !== 2) o.push('<g fill="' + ink + '"><circle cx="42" cy="48" r="2.7"/><circle cx="58" cy="48" r="2.7"/></g>');
+  o.push('<g fill="none" stroke="' + ink + '" stroke-linecap="round"><path opacity=".75" stroke-width="1.7" d="M38.5 42.5q3.5-2.2 7 0M54.5 42.5q3.5-2.2 7 0"/><path opacity=".25" stroke-width="1.6" d="M48.5 54q1.5 1.8 3 0"/>'
+    + (mood === 0 ? '<path stroke-width="2.2" d="M44.5 ' + (y - 1) + 'q5.5 4.5 11 0"/>' : '')
+    + (mood === 2 ? '<path stroke-width="2.2" d="M45 ' + (y + .5) + 'q6.5 1.5 10.5-3"/>' : '')
+    + (mood === 3 ? '<path stroke-width="2.2" d="M45 ' + y + 'h10"/>' : '') + '</g>');
+  if (mood === 1) o.push('<path fill="#3a1218" d="M43.5 ' + (y - 2) + 'h13q-6.5 8-13 0z"/><path fill="#fff" d="M45 ' + (y - 2) + 'h10q-5 3.2-10 0z"/>');
+  // extras
+  if (ex === 1) o.push('<g fill="none" stroke="' + ink + '" stroke-width="2"><rect x="35" y="43" width="12" height="10" rx="4"/><rect x="53" y="43" width="12" height="10" rx="4"/><path d="M47 47h6M35 47h-5M65 47h5"/></g>');
+  if (ex === 2) o.push('<g fill="' + ink + '"><rect x="34" y="43" width="14" height="10" rx="4"/><rect x="52" y="43" width="14" height="10" rx="4"/></g><path fill="none" stroke="' + ink + '" stroke-width="2" d="M48 46h4M34 46h-4M66 46h4"/><path fill="none" stroke="#fff" opacity=".55" stroke-width="1.4" stroke-linecap="round" d="M37 47l3-2M55 47l3-2"/>');
+  if (ex === 3) o.push('<path fill="' + pop + '" d="M29 38C28 24 39 16 50 16s22 8 21 22z"/><path fill="' + pop + '" d="M29 35h53c3.5 0 3.5 5.5 0 5.5H29z"/><path opacity=".2" d="M29 35h53c3.5 0 3.5 5.5 0 5.5H29z"/><circle cx="50" cy="16.5" r="2.2" fill="' + pop + '"/>');
+  if (ex === 4) o.push('<path fill="#fff" d="M30 35c6-5 34-5 40 0v6.5c-6-5-34-5-40 0z"/><path fill="' + (a[0] === 0 ? '#0a1a45' : '#2066de') + '" d="M30 37.5c6-5 34-5 40 0v1.8c-6-5-34-5-40 0z"/>');
+  if (ex === 5) o.push('<path fill="' + pop + '" d="M30 33c6-5 34-5 40 0v6c-6-5-34-5-40 0z"/><path fill="' + pop + '" d="M31 36c10-4 38-4 50 2 2 1.5 1 4-1 4-14-4-36-4-49-1z"/><path opacity=".2" d="M31 36c10-4 38-4 50 2 2 1.5 1 4-1 4-14-4-36-4-49-1z"/>');
+  o.push('</svg>');
+  return o.join('');
+}
+/*AVATAR-END*/
+
 // ---------- state ----------
 var KEY_LOCAL = 'hz-padel-local-v1', KEY_PEND = 'hz-padel-pending-v1', KEY_CACHE = 'hz-padel-cache-v1', KEY_TIP = 'hz-padel-tip-v1';
-var COLS = ['config', 'players', 'matches', 'courts', 'history'], VIEWS = ['court', 'matches', 'ranking', 'players', 'info'];
+var KEY_ME = 'hz-padel-me-v1', KEY_SKIP = 'hz-padel-skip-v1';
+var COLS = ['config', 'players', 'matches', 'courts', 'history', 'profiles', 'checkins'], VIEWS = ['court', 'matches', 'ranking', 'players', 'info'];
 var ALIAS = { play: 'court', setup: 'players', install: 'info', about: 'info' };
 // The courts the group plays at. More can be added on the Setup screen, they are shared with everyone.
 var COURTS = ['Padel X Curaçao', 'Ultimate Padel Curaçao', 'Just Padel', 'Van Engelen Padel', 'Epic Padel Curaçao'];
@@ -606,7 +828,8 @@ var rawDb = typeof window.HOMIEZZZ_DB === 'string' ? window.HOMIEZZZ_DB.trim().r
 var DB = /^https:\/\/[a-z0-9-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(rawDb) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(rawDb) ? rawDb : '';
 var kind = inClaude ? 'claude' : (DB ? 'firebase' : 'local');
 var backend = null, cdb = null, link = 'wait', stalled = false, saveErr = false, refused = false, everSnap = false, builtN = 0, installEvt = null;
-var ui = { focus: null, edit: false, draft: null, pop: null, hist: false, sig: '' };
+var ui = { focus: null, edit: false, draft: null, pop: null, hist: false, sig: '', psig: '' };
+var me = '', draft = null, memoRoster = null, memoStarted = null, openMe = function () {};
 var R = {}, P = {}, NX = null;
 
 function $(id) { return document.getElementById(id); }
@@ -631,7 +854,10 @@ function tidy(v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').tr
 function clean(col, data) {
   var o = {};
   if (!data || typeof data !== 'object') return o;
-  if (col === 'players') { o.name = typeof data.name === 'string' ? data.name.slice(0, 24) : ''; }
+  if (col === 'players') {
+    o.name = typeof data.name === 'string' ? data.name.slice(0, 24) : '';
+    if (/^[a-z0-9]{1,16}$/.test(data.pid || '')) o.pid = data.pid;
+  }
   else if (col === 'config') {
     if (data.n === 4 || data.n === 5 || data.n === 6) o.n = data.n;
     if (typeof data.date === 'string') o.date = data.date.slice(0, 10);
@@ -644,6 +870,13 @@ function clean(col, data) {
     if (tidy(data.court, 40)) o.court = tidy(data.court, 40);
     if (data.n === 4 || data.n === 5 || data.n === 6) o.n = data.n;
     if (tidy(data.champs, 60)) o.champs = tidy(data.champs, 60);
+  } else if (col === 'profiles') {
+    if (tidy(data.name, 24)) o.name = tidy(data.name, 24);
+    if (/^[0-9a-z]{1,12}$/.test(data.av || '')) o.av = data.av;
+    if (typeof data.img === 'string' && data.img.length <= 24000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(data.img)) o.img = data.img;
+  } else if (col === 'checkins') {
+    if (typeof data.t === 'number' && isFinite(data.t)) o.t = data.t;
+    if (tidy(data.name, 24)) o.name = tidy(data.name, 24);
   } else {
     if (Number.isInteger(data.a) && Number.isInteger(data.b) && data.a >= 0 && data.b >= 0 && data.a <= 99 && data.b <= 99) { o.a = data.a; o.b = data.b; }
     var p = typeof data.p === 'string' ? data.p : (Array.isArray(data.p) ? data.p.join('') : '');
@@ -686,9 +919,59 @@ function shortDate(iso, year) {
   try { return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-GB', opt).replace(/,/g, ''); }
   catch (e) { return iso; }
 }
-function nm(L) {
-  var d = S.docs['players/' + L], s = d && typeof d.name === 'string' ? d.name.trim() : '';
-  return s || 'Player ' + L;
+// ---------- people: profiles, who checked in, and who sits on which letter ----------
+function prof(pid) { var d = pid ? S.docs['profiles/' + pid] : null; return d && d.name ? d : null; }
+function started() {
+  if (memoStarted === null) memoStarted = Object.keys(S.docs).some(function (p) { return p.indexOf('matches/') === 0 && played(S.docs[p]); });
+  return memoStarted;
+}
+// Everybody who checked in, first come first. A guest is a check-in with a name and no profile.
+function roster() {
+  if (memoRoster) return memoRoster;
+  var list = [];
+  Object.keys(S.docs).forEach(function (p) {
+    if (p.indexOf('checkins/') !== 0) return;
+    var id = p.slice(9), d = S.docs[p], pr = prof(id), name = pr ? pr.name : (d.name || '');
+    if (typeof d.t === 'number' && name) list.push({ id: id, t: d.t, name: name, pid: pr ? id : '' });
+  });
+  list.sort(function (x, y) { return x.t - y.t || (x.id < y.id ? -1 : 1); });
+  return (memoRoster = list);
+}
+// Until the first score the check-in list decides the letters. After that the letters are the names stored with the tournament.
+function seat(L) {
+  var d = S.docs['players/' + L] || {}, r = started() ? [] : roster();
+  if (r.length) { var a = r[LETTERS.indexOf(L)]; return a ? { name: a.name, pid: a.pid } : { name: '', pid: '' }; }
+  var pr = prof(d.pid);
+  return { name: pr ? pr.name : (typeof d.name === 'string' ? d.name.trim() : ''), pid: pr ? d.pid : '' };
+}
+function nm(L) { return seat(L).name || 'Player ' + L; }
+function icon(d) {
+  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', d); svg.appendChild(path);
+  return svg;
+}
+// A round picture. The photo if the profile has one, otherwise the avatar, built here from the stored digits.
+function avatar(pid, cls) {
+  var d = prof(pid), el = h('span', { class: 'av' + (cls ? ' ' + cls : '') });
+  if (d && d.img) { var im = new Image(); im.alt = ''; im.src = d.img; el.appendChild(im); }
+  else el.innerHTML = avSvg(d && d.av ? avParse(d.av) : avFrom(pid || 'x'));
+  return el;
+}
+function newId(first) { return first + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
+function setMe(id) { me = id; saveJSON(KEY_ME, id ? { id: id } : null); ui.psig = ''; paint(); }
+function checkIn(id, name) {
+  var doc = { t: Date.now() };                      // the shared database replaces this with its own clock, so phones agree on the order
+  if (name) doc.name = name;
+  put('checkins/' + id, doc);
+}
+// The first score locks who sits on which letter, so a late check-in cannot reshuffle a tournament that is running.
+function freeze() {
+  var r = roster(), n = cfg().n;
+  if (!r.length) return;
+  LETTERS.slice(0, n).split('').forEach(function (L, i) {
+    var a = r[i];
+    put('players/' + L, a ? (a.pid ? { name: a.name, pid: a.pid } : { name: a.name }) : null);
+  });
 }
 function current() {
   var ids = order(cfg().n);
@@ -717,6 +1000,7 @@ function info(id, c) {
 function put(path, data, wait) {
   if (S.ro) return;
   if (data === null) delete S.docs[path]; else S.docs[path] = data;
+  memoRoster = memoStarted = null;
   if (kind === 'local') saveJSON(KEY_LOCAL, S.docs);
   else {
     pending[path] = data; savePending();
@@ -729,16 +1013,19 @@ function flush(path) {
   var col = path.split('/')[0];
   if (!backend || kind === 'local' || busy[path] || !(path in pending) || !confirmed[col]) return;
   busy[path] = true;
+  var stamped = false;
   (function next() {
     if (!(path in pending)) return Promise.resolve();
     var data = pending[path];
-    return backend.write(path, data).then(function () {
-      if (data === null) delete server[path]; else server[path] = data;
-      if (pending[path] === data) delete pending[path];
+    return backend.write(path, data).then(function (saved) {
+      var val = data !== null && saved && typeof saved === 'object' ? clean(col, saved) : data;   // a check-in comes back with the time of the database
+      if (data === null) delete server[path]; else server[path] = val;
+      if (pending[path] === data) { delete pending[path]; if (val !== data) { S.docs[path] = val; memoRoster = null; stamped = true; } }
       return next();
     });
   })().then(function () {
     busy[path] = false; tries[path] = 0; savePending();
+    if (stamped) paint();
     if (saveErr && !Object.keys(pending).length) { saveErr = false; paint(); }
   }, function (err) {
     busy[path] = false;
@@ -794,8 +1081,8 @@ function setReadOnly() {
   if (S.ro) return;
   S.ro = true; saveErr = false;
   Object.keys(pending).forEach(function (k) { delete pending[k]; });
-  savePending(); COLS.forEach(applyServer); ui.edit = false; ui.draft = null; ui.hist = false;
-  ['new-box', 'court-add', 'hist-add'].forEach(function (id) { $(id).hidden = true; });
+  savePending(); COLS.forEach(applyServer); ui.edit = false; ui.draft = null; ui.hist = false; draft = null;
+  ['new-box', 'court-add', 'hist-add', 'me-sheet'].forEach(function (id) { $(id).hidden = true; });
   paint();
 }
 
@@ -898,9 +1185,10 @@ function firebaseBackend(root) {
       setInterval(function () { if (!polling && !document.hidden && Date.now() - last > 75000) open(); }, 15000);
     },
     write: function (path, data) {
-      var opt = data === null ? { method: 'DELETE' } : { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
+      var stamp = data !== null && path.indexOf('checkins/') === 0, body = stamp ? Object.assign({}, data, { t: { '.sv': 'timestamp' } }) : data;
+      var opt = data === null ? { method: 'DELETE' } : { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
       return fetch(root + '/' + path + '.json', opt).then(function (r) {
-        if (r.ok) return;
+        if (r.ok) return stamp ? r.json().catch(function () { return null; }) : null;
         var e = new Error('http ' + r.status);
         e.code = r.status === 400 || r.status === 401 || r.status === 403 ? 'refused' : 'unavailable';
         throw e;
@@ -984,9 +1272,15 @@ function paintCourt(c, left) {
   });
   ui.pop = null;
   o.slots.forEach(function (s, k) {
-    var box = $('pl-' + k), known = s.charAt(0) !== '#';
+    var box = $('pl-' + k), known = s.charAt(0) !== '#', top = box.firstChild, who = known ? seat(s) : { pid: '' };
+    var look = who.pid ? who.pid + (prof(who.pid).av || '') + (prof(who.pid).img || '').length : '';
     box.classList.toggle('tbd', !known);
-    setText(box.firstChild, known ? s : '?'); setText(box.lastChild, known ? nm(s) : s.slice(1));
+    setText(top.lastChild, known ? s : '?'); setText(box.lastChild, known ? nm(s) : s.slice(1));
+    if (top.dataset.look !== look) {                // redraw a face only when it changed
+      top.dataset.look = look;
+      if (top.childNodes.length > 1) top.removeChild(top.firstChild);
+      if (look) top.insertBefore(avatar(who.pid), top.firstChild);
+    }
   });
   var hint = '';
   if (o.ko && !o.can) hint = left ? 'Fills in by itself when every round match has a score. ' + left + ' still to play.' : 'Waiting for the winners of the semi-final.';
@@ -1026,6 +1320,7 @@ function paintRank(n, left) {
   rows.forEach(function (r) {
     var goes = n === 6 ? (r.pos <= 2 ? ['f', 'Final'] : ['s', 'Semi-final']) : (r.pos <= 4 ? ['f', 'Final'] : ['r', 'Rests']);
     var who = h('div', { class: 'who' }, [h('span', { class: 'badge', text: r.L }), h('span', { text: nm(r.L) })]);
+    if (seat(r.L).pid) who.insertBefore(avatar(seat(r.L).pid, 'sm'), who.lastChild);
     if (left === 0 && r.tied) { anyTie = true; who.appendChild(h('span', { class: 'pill t', text: 'Level' })); }
     var diff = r.gf - r.ga;
     body.appendChild(h('tr', { class: (r.pos <= 2 ? 'top' : '') + (r.pos === 3 || r.pos === 5 ? ' cut' : '') }, [
@@ -1041,8 +1336,69 @@ function paintRank(n, left) {
     : '1st and 2nd play the final together against 3rd and 4th.' + (n === 5 ? ' 5th rests.' : ''));
   $('tie-note').hidden = !anyTie;
 }
-// ---------- courts, and where we played ----------
+// ---------- the check-in card, the check-in list and my button in the header ----------
 function lower(s) { return s.toLowerCase(); }
+function profiles() {
+  var list = [];
+  Object.keys(S.docs).forEach(function (p) { if (p.indexOf('profiles/') === 0 && S.docs[p].name) list.push({ id: p.slice(9), name: S.docs[p].name }); });
+  list.sort(function (x, y) { return lower(x.name) < lower(y.name) ? -1 : lower(x.name) > lower(y.name) ? 1 : (x.id < y.id ? -1 : 1); });
+  return list;
+}
+function ring(text) { return h('span', { class: 'ring', text: text }); }
+function face(a, L) { return a ? (a.pid ? avatar(a.pid) : ring(a.name.charAt(0).toUpperCase())) : ring(L); }
+function paintPeople(c, ro) {
+  var live = !started(), r = roster(), n = c.n, mine = prof(me) ? me : '', all = profiles();
+  var looks = all.map(function (p) { var d = S.docs['profiles/' + p.id]; return p.id + p.name + (d.av || '') + (d.img || '').length; }).join('|');
+  var sig = JSON.stringify([live, r, n, mine, ro, looks]);
+  if (sig === ui.psig) return;
+  ui.psig = sig;
+  if (draft) $('me-claim-open').hidden = !all.some(function (p) { return p.id !== me; });
+  var btn = $('me-btn');
+  btn.textContent = ''; btn.hidden = ro;
+  btn.appendChild(mine ? avatar(mine) : icon('M12 12.5a4 4 0 100-8 4 4 0 000 8zM4.5 20c.6-3.7 3.6-5.5 7.5-5.5s6.9 1.8 7.5 5.5'));
+  // the check-in card on the Play screen
+  var idx = -1, seats = $('seats'), letters = LETTERS.slice(0, n).split('');
+  r.forEach(function (a, i) { if (mine && a.id === mine) idx = i; });
+  $('lobby').hidden = !live;
+  setText($('lobby-count'), r.length ? Math.min(r.length, n) + ' of ' + n + ' here' : 'Nobody yet');
+  seats.textContent = '';
+  letters.forEach(function (L, i) {
+    var a = r[i];
+    seats.appendChild(h('div', { class: 'seat' + (a ? '' : ' open') + (a && a.id === mine ? ' me' : '') }, [face(a, L), h('span', { text: a ? L + ' ' + a.name : 'Open' })]));
+  });
+  var note = idx < 0 ? 'Check in when you arrive. The first one in is player A, the next one B.' : idx < n ? 'You are player ' + LETTERS.charAt(idx) + '.' : 'You are on the waiting list.';
+  if (r.length > n) note += ' Waiting ' + r.slice(n).map(function (a) { return a.name; }).join(', ') + '.';
+  setText($('lobby-note'), note);
+  var k = Math.min(r.length, 6);
+  $('ci-btn').hidden = ro || !mine || idx >= 0;
+  $('ci-profile').hidden = ro || !!mine;
+  $('ci-undo').hidden = ro || idx < 0;
+  $('ci-mode').hidden = ro || r.length < 4 || k === n; setText($('ci-mode'), 'Play with ' + k);
+  // the check-in list on the Setup screen
+  var using = live && r.length > 0, rost = $('rost');
+  $('names').hidden = using; rost.hidden = !using; rost.textContent = '';
+  if (using) for (var j = 0; j < Math.max(n, r.length); j++) {
+    var b = r[j], letter = j < n ? LETTERS.charAt(j) : '';
+    var kids = [h('span', { class: 'badge', text: letter || '+' }), face(b, ''), h('span', { class: b ? 'rn' : 'rn none', text: b ? b.name + (letter ? '' : ', waiting') : 'Waiting for check-in' })];
+    if (b && !ro) kids.push(h('button', { type: 'button', class: 'del', 'aria-label': 'Take ' + b.name + ' off the check-in list', data: { out: b.id } }, [cross()]));
+    rost.appendChild(h('div', { class: 'rr' }, kids));
+  }
+  $('rost-add').hidden = ro || !live;
+  var inside = {};
+  r.forEach(function (a) { inside[a.id] = 1; });
+  var free = all.filter(function (p) { return !inside[p.id]; }), pick = $('ci-pick'), key = free.map(function (p) { return p.id + p.name; }).join('|');
+  if (pick.dataset.sig !== key) {
+    pick.dataset.sig = key; pick.textContent = '';
+    pick.appendChild(h('option', { value: '', text: free.length ? 'Choose a profile' : 'Nobody left to check in' }));
+    free.forEach(function (p) { pick.appendChild(h('option', { value: p.id, text: p.name })); });
+  }
+  pick.disabled = !free.length;
+  setText($('names-cap'), using ? 'The check-in decides the order. It locks when the first score goes in.'
+    : live ? 'Type the names, or let everyone check in on the Play screen. The first one in is player A.'
+    : 'The order is locked, because a match has a score.');
+}
+
+// ---------- courts, and where we played ----------
 function courtList() {
   var seen = {}, out = [];
   function add(name, id) { var k = lower(name); if (!name || seen[k]) return; seen[k] = 1; out.push({ name: name, id: id || '' }); }
@@ -1079,11 +1435,7 @@ function fillCourts(sel, names, value, addLabel) {
   }
   if (value !== null && document.activeElement !== sel && sel.value !== value) sel.value = value;
 }
-function cross() {
-  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', 'M6 6l12 12M18 6L6 18'); svg.appendChild(path);
-  return svg;
-}
+function cross() { return icon('M6 6l12 12M18 6L6 18'); }
 function paintWhere(c, ro) {
   var courts = courtList(), names = courts.map(function (x) { return x.name; });
   var pick = names.slice();
@@ -1151,6 +1503,7 @@ function paintStatus() {
   $('notice').hidden = !note; setText($('notice-text'), note);
 }
 function paint() {
+  memoRoster = memoStarted = null;
   var c = cfg(), n = c.n;
   if (n !== builtN) layout(n);
   var left = roundLeft(n, S.docs), ro = S.ro;
@@ -1171,11 +1524,13 @@ function paint() {
     : n === 5 ? 'Five players. Five round matches and a final, one player rests each match.'
     : 'Six players. Six round matches, a semi-final and a final, two players rest each match.');
   LETTERS.slice(0, n).split('').forEach(function (L) {
-    var d = S.docs['players/' + L];
-    setVal('name-' + L, d && typeof d.name === 'string' ? d.name : '');
+    var d = S.docs['players/' + L], st = seat(L);
+    setVal('name-' + L, st.pid ? st.name : (d && typeof d.name === 'string' ? d.name : ''));
+    if (st.pid) $('name-' + L).disabled = true;     // this name comes from a profile
   });
   setVal('cfg-date', c.date); setVal('cfg-start', c.start); setVal('cfg-slot', String(c.slot));
   $('new').disabled = ro;
+  paintPeople(c, ro);
   paintWhere(c, ro);
   paintStatus();
 }
@@ -1198,6 +1553,7 @@ function bump(side, delta) {
   if (side === 'a') a = Math.max(0, Math.min(99, a + delta)); else b = Math.max(0, Math.min(99, b + delta));
   var none = a === 0 && b === 0;                    // stepping back to nil nil means not played
   ui.pop = side;
+  if (!none && !started()) freeze();
   if (!o.ko) return put(path, none ? null : { a: a, b: b });
   if (!o.can) return;
   var byHand = o.fixed && !!(cur && cur.m), p = o.slots.join('');
@@ -1227,6 +1583,146 @@ function copyText(text) {
       setTimeout(function () { btn.textContent = label; }, 2600);
     }, fail);
   } catch (e) { fail(); }
+}
+function byCheckIn() {
+  return roster().length > 0 || LETTERS.split('').some(function (L) { return !!(S.docs['players/' + L] || {}).pid; });
+}
+// ---------- my profile ----------
+function wirePeople() {
+  var photoOk = !inClaude, built = false;
+  function hint(t) { $('me-hint').hidden = !t; setText($('me-hint'), t); }
+  function paintMe() {
+    var prev = $('me-prev'), photo = draft.photo && !!draft.img;
+    prev.textContent = '';
+    if (photo) { var im = new Image(); im.alt = ''; im.src = draft.img; prev.appendChild(im); } else prev.innerHTML = avSvg(draft.av);
+    $('kind-av').setAttribute('aria-pressed', String(!draft.photo)); $('kind-ph').setAttribute('aria-pressed', String(draft.photo));
+    $('av-maker').hidden = draft.photo; $('ph-maker').hidden = !draft.photo;
+    setText($('ph-pick'), draft.img ? 'Choose another photo' : 'Take or choose a photo');
+    Array.prototype.forEach.call($('av-rows').querySelectorAll('button'), function (b) {
+      var f = Number(b.dataset.f), v = Number(b.dataset.v);
+      b.setAttribute('aria-pressed', String(draft.av[f] === v));
+      if (b.className === 'mini') { var t = draft.av.slice(); t[f] = v; b.innerHTML = avSvg(t); }
+    });
+  }
+  function build() {
+    var box = $('av-rows'), swatch = { 0: AV.bg, 1: AV.skin, 3: AV.hair };
+    built = true;
+    [1, 2, 3, 4, 5, 6, 0].forEach(function (f) {
+      var row = h('div', { class: 'opts', role: 'group', 'aria-label': AV.label[f] });
+      for (var v = 0; v < AV.count[f]; v++) {
+        var b = h('button', { type: 'button', class: swatch[f] ? 'sw' : 'mini', 'aria-pressed': 'false', 'aria-label': AV.label[f] + ' ' + (v + 1), data: { f: f, v: v } });
+        if (swatch[f]) b.style.backgroundColor = swatch[f][v];
+        row.appendChild(b);
+      }
+      box.appendChild(h('div', { class: 'orow' }, [h('span', { class: 'cap', text: AV.label[f] }), row]));
+    });
+  }
+  function close() { draft = null; $('me-sheet').hidden = true; }
+  openMe = function (welcome) {
+    if (S.ro) return;
+    var d = prof(me) || {};
+    if (!built) build();
+    draft = { av: d.av ? avParse(d.av) : avFrom(newId('a')), img: d.img || '', photo: !!d.img && photoOk };
+    $('me-name').value = d.name || '';
+    setText($('me-title'), welcome ? 'Welcome to Homiezzz' : prof(me) ? 'Your profile' : 'Create your profile');
+    setText($('me-lead'), welcome || !prof(me) ? 'Make your profile. It shows on the court and in the ranking, and you check in with it when you arrive.' : 'Change your name or your picture. Everyone sees the change at once.');
+    setText($('me-save'), prof(me) ? 'Save profile' : 'Create profile');
+    $('me-skip').hidden = !welcome; $('me-close').hidden = !!welcome;
+    $('me-kind').hidden = !photoOk; $('me-remove').hidden = !prof(me);
+    $('me-claim').hidden = true; $('me-claim-open').hidden = !profiles().some(function (p) { return p.id !== me; });
+    hint(''); paintMe();
+    $('me-sheet').hidden = false; $('me-sheet').scrollTop = 0;
+  };
+  $('me-btn').addEventListener('click', function () { openMe(false); });
+  $('ci-profile').addEventListener('click', function () { openMe(false); });
+  $('me-close').addEventListener('click', close);
+  $('me-skip').addEventListener('click', function () { saveJSON(KEY_SKIP, 1); close(); });
+  $('kind-av').addEventListener('click', function () { draft.photo = false; paintMe(); });
+  $('kind-ph').addEventListener('click', function () { draft.photo = true; paintMe(); });
+  $('av-rand').addEventListener('click', function () {
+    draft.av = draft.av.map(function (v, i) { return Math.floor(Math.random() * AV.count[i]); });
+    paintMe();
+  });
+  $('av-rows').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button');
+    if (!b || !draft) return;
+    draft.av[Number(b.dataset.f)] = Number(b.dataset.v); paintMe();
+  });
+  $('ph-pick').addEventListener('click', function () { $('ph-file').click(); });
+  // A photo is cut to a square and shrunk on the phone, so only a small picture travels.
+  $('ph-file').addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0], im = new Image(), url;
+    if (!file || !draft) return;
+    var bad = function () { hint('That picture could not be used. Try another one.'); };
+    try { url = URL.createObjectURL(file); } catch (e) { return bad(); }
+    im.onload = function () {
+      var out = '', side = Math.min(im.naturalWidth, im.naturalHeight);
+      try {
+        [[160, .8], [160, .62], [128, .6], [96, .55]].some(function (t) {
+          var cv = document.createElement('canvas');
+          cv.width = cv.height = t[0];
+          cv.getContext('2d').drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, t[0], t[0]);
+          out = cv.toDataURL('image/jpeg', t[1]);
+          return out.length <= 20000;
+        });
+      } catch (e) { out = ''; }
+      URL.revokeObjectURL(url);
+      if (!draft) return;
+      if (side > 0 && out.length <= 20000 && /^data:image\/jpeg;base64,/.test(out)) { draft.img = out; draft.photo = true; hint(''); paintMe(); } else bad();
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); bad(); };
+    im.src = url; ev.target.value = '';
+  });
+  function save() {
+    var name = tidy($('me-name').value, 24), id = me || newId('p'), doc;
+    if (!name) { hint('Type your name first.'); $('me-name').focus(); return; }
+    if (draft.photo && !draft.img) { hint('Choose a photo, or switch to Avatar.'); return; }
+    doc = { name: name, av: avText(draft.av) };
+    if (draft.photo && draft.img && photoOk) doc.img = draft.img;
+    put('profiles/' + id, doc);
+    close(); setMe(id);
+  }
+  $('me-save').addEventListener('click', save);
+  $('me-name').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } });
+  $('me-claim-open').addEventListener('click', function () {
+    var box = $('me-claim-list');
+    box.textContent = '';
+    profiles().forEach(function (p) {
+      if (p.id !== me) box.appendChild(h('button', { type: 'button', class: 'pbtn', data: { pid: p.id } }, [avatar(p.id), h('span', { text: p.name })]));
+    });
+    setText($('me-claim-cap'), 'Tap your own profile to use it on this phone.');
+    $('me-claim').hidden = !$('me-claim').hidden;
+  });
+  $('me-claim-list').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.pbtn');
+    if (b && prof(b.dataset.pid)) { close(); setMe(b.dataset.pid); }
+  });
+  $('me-remove').addEventListener('click', function () {
+    var id = me;
+    if (S.docs['checkins/' + id]) put('checkins/' + id, null);
+    put('profiles/' + id, null);
+    close(); setMe('');
+  });
+  // check-in
+  $('ci-btn').addEventListener('click', function () { if (prof(me) && !S.docs['checkins/' + me]) checkIn(me); });
+  $('ci-undo').addEventListener('click', function () { if (me && S.docs['checkins/' + me]) put('checkins/' + me, null); });
+  $('ci-mode').addEventListener('click', function () { var k = Math.min(roster().length, 6); if (k >= 4) setCfg({ n: k }); });
+  $('ci-pick').addEventListener('change', function (ev) {
+    var id = ev.target.value;
+    ev.target.value = '';
+    if (prof(id) && !S.docs['checkins/' + id]) checkIn(id);
+  });
+  function guest() {
+    var name = tidy($('guest-name').value, 24);
+    if (!name) return $('guest-name').focus();
+    $('guest-name').value = ''; checkIn(newId('g'), name);
+  }
+  $('guest-add').addEventListener('click', guest);
+  $('guest-name').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); guest(); } });
+  $('rost').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.del');
+    if (b && b.dataset.out) put('checkins/' + b.dataset.out, null);
+  });
 }
 function wire() {
   window.addEventListener('hashchange', show);
@@ -1268,10 +1764,14 @@ function wire() {
     if (!canShare) return copyText(text);
     navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') copyText(text); });
   });
-  $('new').addEventListener('click', function () { $('new-box').hidden = !$('new-box').hidden; });
+  $('new').addEventListener('click', function () {
+    setText($('new-text'), (byCheckIn() ? 'Clear every score, line-up and check-in for a new tournament? The profiles stay, and everyone checks in again next time.'
+      : 'Clear every score and line-up for a new tournament? The names stay.') + ' The tournament that was played is kept under Where we played.');
+    $('new-box').hidden = !$('new-box').hidden;
+  });
   $('new-no').addEventListener('click', function () { $('new-box').hidden = true; });
   $('new-yes').addEventListener('click', function () {
-    var c = cfg(), ch = champions(c.n, S.docs);
+    var c = cfg(), ch = champions(c.n, S.docs), fresh = byCheckIn();
     $('new-box').hidden = true; ui.focus = null; ui.edit = false; ui.draft = null;
     if (anyPlayed(c.n)) {                           // keep where and when it was played, and who won
       var rec = { n: c.n };
@@ -1279,7 +1779,9 @@ function wire() {
       if (ch) rec.champs = teamLabel(ch, nm).slice(0, 60);
       put('history/' + c.date, rec);
     }
-    Object.keys(S.docs).forEach(function (p) { if (p.indexOf('matches/') === 0) put(p, null); });
+    Object.keys(S.docs).forEach(function (p) {      // with check-in, the names go too: next time the order of arrival decides again
+      if (p.indexOf('matches/') === 0 || p.indexOf('checkins/') === 0 || (fresh && p.indexOf('players/') === 0)) put(p, null);
+    });
     setCfg({ date: today(), court: '' });
   });
   // courts
@@ -1324,46 +1826,46 @@ function wire() {
 function fit() {
   if (!STANDALONE || !/iPhone|iPod/.test(UA)) return;
   var root = document.documentElement, tall = Math.max(screen.width, screen.height), wide = Math.min(screen.width, screen.height);
-  var full = window.innerWidth <= window.innerHeight ? tall : wide, gap = full - root.clientHeight;
-  if (gap > 1 && gap <= 90) root.style.setProperty('--fullh', full + 'px'); else root.style.removeProperty('--fullh');
+  var full = window.innerWidth <= window.innerHeight ? tall : wide, gap = full - root.clientHeight, cap = $('topcap').offsetHeight;
+  var inset = Math.max(parseFloat(getComputedStyle(root).getPropertyValue('--sat')) || 0, cap > 13 ? cap : 0);
+  // Only when the page runs under the status bar. When it starts below the status bar, the shorter window is the right size.
+  if (inset >= 20 && gap > 1 && gap <= inset + 2) root.style.setProperty('--fullh', full + 'px'); else root.style.removeProperty('--fullh');
 }
 // Outside Claude the page can be kept on the home screen and opens like an app. A phone does not let a page install itself,
-// so this brings everyone as close as their phone allows: a real install button on Android, the right browser and the three taps on iPhone.
+// so the landing page brings everyone as close as their phone allows: a real install button on Android, the right browser and the three taps on iPhone.
 function installUi() {
   if (inClaude || !/^https?:$/.test(location.protocol)) return;
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
   var inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|LinkedInApp|MicroMessenger|TikTok|musical_ly|Pinterest|WhatsApp/i.test(UA) || (ANDROID && /; wv\)/.test(UA));
   var otherIos = IOS && (inApp || /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\/|YaBrowser/i.test(UA) || !/Safari\//.test(UA) || !/Version\//.test(UA));
-  var mobile = IOS || ANDROID, done = STANDALONE, tipOff = !!loadJSON(KEY_TIP);
+  var mobile = IOS || ANDROID, done = STANDALONE, os = IOS ? 'ios' : ANDROID ? 'android' : '';
   function say(id, t) { $(id).hidden = !t; setText($(id), t); }
   function draw() {
-    var on = {}, title = 'Put it on your home screen', text;
-    if (done) {
-      title = 'On your home screen';
-      text = STANDALONE ? 'You opened Homiezzz as an app. Nothing more to do on this phone.' : 'Installed. From now on open Homiezzz from your home screen.';
-    } else if (IOS && otherIos) {
-      text = 'On an iPhone this goes through Safari. Open this page in Safari and the three steps are waiting there.';
-      on['open-safari'] = on['copy-link'] = true;
-    } else if (IOS) {
-      text = 'Three taps in Safari and Homiezzz sits between your other apps. An iPhone does not let an app do these taps for you.';
-      on['ios-show'] = true;
-    } else if (installEvt) {
-      text = mobile ? 'One tap and Homiezzz sits between your other apps.' : 'Install it on this computer, or open the link on your phone and install it there.';
-      on['install-btn'] = true; on['copy-link'] = !mobile;
-    } else if (ANDROID && inApp) {
-      text = 'You are in the browser of another app. Open this page in Chrome and install it from there.';
-      on['open-chrome'] = on['copy-link'] = true;
-    } else if (ANDROID) {
-      text = 'Open the browser menu with the three dots, then tap Add to Home screen or Install app.';
-    } else {
-      text = 'Open the link on your phone. The steps for iPhone and Android are waiting there.';
-      on['copy-link'] = true;
+    var on = {}, steps = '', text = 'Choose your phone.';
+    if (done) text = 'Installed. From now on open Homiezzz from your home screen.';
+    else if (os === 'ios') {
+      if (IOS && otherIos) { text = 'On an iPhone this goes through Safari. Open this page in Safari first, the steps are waiting there.'; on['open-safari'] = on['copy-link'] = true; }
+      else if (IOS) { text = 'Three taps in Safari and Homiezzz sits between your other apps. An iPhone does not let an app do these taps for you.'; steps = 'ios'; on['ios-show'] = true; }
+      else { text = 'Open this page on the iPhone in Safari, then do these three taps.'; steps = 'ios'; on['copy-link'] = true; }
+    } else if (os === 'android') {
+      if (installEvt) { text = 'One tap and Homiezzz sits between your other apps.'; on['install-btn'] = true; }
+      else if (ANDROID && inApp) { text = 'You are in the browser of another app. Open this page in Chrome and install it from there.'; on['open-chrome'] = on['copy-link'] = true; }
+      else if (ANDROID) { text = 'Chrome has not offered its Install button here, so use its menu.'; steps = 'and'; }
+      else { text = 'Open this page on the Android phone in Chrome. It offers an Install button there, or use the menu.'; steps = 'and'; on['copy-link'] = true; }
     }
-    setText($('install-title'), title); setText($('install-text'), text);
-    $('ios-steps').hidden = !(IOS && !otherIos && !done);
+    setText($('install-text'), text);
+    $('ios-steps').hidden = steps !== 'ios'; $('and-steps').hidden = steps !== 'and';
     ['install-btn', 'open-safari', 'open-chrome', 'ios-show', 'copy-link'].forEach(function (id) { $(id).hidden = !on[id]; });
-    $('getapp').hidden = !mobile || done || tipOff;
-    setText($('getapp-go'), installEvt ? 'Install' : 'Show me how');
+    $('os-ios').setAttribute('aria-pressed', String(os === 'ios')); $('os-android').setAttribute('aria-pressed', String(os === 'android'));
+    setText($('info-install-text'), STANDALONE ? 'You opened Homiezzz as an app. Nothing more to do on this phone.'
+      : done ? 'Installed. From now on open Homiezzz from your home screen.'
+      : 'Homiezzz works best from your home screen. It opens full screen, like any other app.');
+    $('install-open').hidden = done;
+  }
+  function openLanding() { say('install-note', ''); draw(); $('landing').hidden = false; $('landing').scrollTop = 0; }
+  function closeLanding() {
+    $('landing').hidden = true; saveJSON(KEY_TIP, 1);
+    if (location.hash === '#install') { location.hash = '#court'; show(); }
   }
   function ask() {
     var e = installEvt;
@@ -1380,6 +1882,7 @@ function installUi() {
       }, fail);
     } catch (e) { fail(); }
   }
+  ALIAS.install = 'court';                          // the install link shows the landing page over the Play screen
   $('install').hidden = false; $('share-sec').hidden = false; $('know-sec').hidden = kind !== 'firebase';
   $('open-safari').href = 'x-safari-' + LINK_IN;
   $('open-chrome').href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end';
@@ -1389,6 +1892,8 @@ function installUi() {
   $('open-chrome').addEventListener('click', function () {
     setTimeout(function () { if (!document.hidden) say('install-note', 'Chrome did not open? Copy the link and paste it in Chrome.'); }, 1800);
   });
+  $('os-ios').addEventListener('click', function () { os = 'ios'; say('install-note', ''); draw(); });
+  $('os-android').addEventListener('click', function () { os = 'android'; say('install-note', ''); draw(); });
   $('copy-link').addEventListener('click', function () { copyLink($('copy-link'), 'install-note'); });
   $('share-app').addEventListener('click', function () {
     if (typeof navigator.share !== 'function') return copyLink($('share-app'), 'share-note');
@@ -1396,8 +1901,8 @@ function installUi() {
   });
   if (typeof navigator.share !== 'function') $('share-app').textContent = 'Copy the link';
   $('install-btn').addEventListener('click', ask);
-  $('getapp-go').addEventListener('click', function () { if (installEvt) ask(); else { location.hash = '#info'; show(); } });
-  $('getapp-x').addEventListener('click', function () { tipOff = true; saveJSON(KEY_TIP, 1); draw(); });
+  $('install-open').addEventListener('click', openLanding);
+  $('land-skip').addEventListener('click', closeLanding);
   $('ios-show').addEventListener('click', function () {
     var pad = /iPad/.test(UA) || navigator.platform === 'MacIntel';
     $('coach').classList.toggle('top', pad);
@@ -1407,7 +1912,10 @@ function installUi() {
   $('coach').addEventListener('click', function () { $('coach').hidden = true; $('ios-show').focus(); });
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; draw(); });
   window.addEventListener('appinstalled', function () { installEvt = null; done = true; draw(); });
+  window.addEventListener('hashchange', function () { if (location.hash === '#install' && !STANDALONE) openLanding(); });
   draw();
+  // The shared link opens on the landing page, on a phone that has not installed the app yet.
+  if (!STANDALONE && (location.hash === '#install' || (mobile && !loadJSON(KEY_TIP)))) openLanding();
 }
 
 // ---------- start ----------
@@ -1424,12 +1932,16 @@ function start(hot) {
     pending[k] = saved[k] === null ? null : clean(col, saved[k]);
     if (pending[k] === null) delete S.docs[k]; else S.docs[k] = pending[k];
   }
+  var mine = loadJSON(KEY_ME);
+  if (mine && /^[a-z0-9]{1,16}$/.test(mine.id || '')) me = mine.id;
   NX = makeRow(); $('rows-next').appendChild(NX.el);
-  wire(); show(); paint();
+  wire(); wirePeople(); show(); paint();
   if (hot && hot.focus) { ui.focus = hot.focus; paint(); }
   var hc = window.claude && window.claude.hot;
   if (hc && typeof hc.snapshot === 'function') hc.snapshot(function () { return { pending: JSON.parse(JSON.stringify(pending)), focus: ui.focus }; });
-  fit(); installUi();
+  fit(); installUi(); show();
+  // The installed app asks for a profile the first time it opens.
+  if (!inClaude && STANDALONE && !me && !loadJSON(KEY_SKIP)) openMe(true);
   ['resize', 'orientationchange', 'pageshow'].forEach(function (ev) { window.addEventListener(ev, fit); });
   connect();
 }
