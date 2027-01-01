@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Homiezzz padel scoreboard</title>
-<meta name="claude:search" content="Scoreboard app for a mini padel tournament with four, five or six players who rotate partners. You enter the names, tap in the games of each match on a drawing of the court, and the app ranks everyone and fills in the semi-final and final. Deep blue court with a ball yellow score button and four tabs for court, matches, ranking and players. Also called an Americano or round robin score sheet.">
+<meta name="claude:search" content="Scoreboard app for a mini padel tournament with four, five or six players who rotate partners. You enter the names, pick the court, tap in the games of each match on a drawing of the court, and the app ranks everyone and fills in the semi-final and final. It also keeps a list of the courts played at. Deep blue court with a ball yellow score button and five tabs for play, matches, ranking, setup and info. Also called an Americano or round robin score sheet.">
 <meta name="theme-color" content="#0a1a45">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,6 +23,13 @@
 :root[data-theme="dark"]{--bg:#07143a;--surface:#0d1f50;--ink:#f2f5ff;--muted:#a5b3dc;--line:#223a7e;--tint:#142a66;--accent:#8db3ff;--warn:#ffb65c;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
+html,body{overscroll-behavior:none}
+/* An installed iPhone app can get a window that stops short of the bottom of the screen. These rules stretch the page over the whole screen again. */
+html.app{height:var(--fullh,100%)}
+@supports (height:100lvh){
+html.app{height:var(--fullh,min(100lvh,calc(100% + env(safe-area-inset-top,0px))))}
+@media (display-mode:standalone){html{height:var(--fullh,min(100lvh,calc(100% + env(safe-area-inset-top,0px))))}}
+}
 body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 h2,p,ul{margin:0}
 h2{font:400 27px/1.05 var(--display);letter-spacing:.012em;text-wrap:balance}
@@ -39,6 +46,9 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 <style>
 claude-header{--claude-background:var(--navy);--claude-color:#fff;--claude-font-family:var(--body);flex:none;background:var(--navy);color:#fff;border-bottom:3px solid var(--ball);padding-top:env(safe-area-inset-top)}
 claude-header:not(:defined){display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 9px}
+html.app claude-header:not(:defined){padding-top:calc(14px + env(safe-area-inset-top))}
+/* A solid strip pinned over the status bar. Newer iPhones otherwise blur whatever sits just below the clock. */
+.topcap{position:fixed;z-index:30;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top));background:var(--navy);pointer-events:none}
 .brand{display:grid;gap:3px;min-width:0}
 .wm{font:400 25px/1 var(--display);letter-spacing:.05em;text-transform:uppercase}
 .wm i{font-style:normal}
@@ -53,21 +63,35 @@ claude-header:not(:defined){display:flex;align-items:center;gap:10px;padding:cal
 @keyframes pulse{to{opacity:.15}}
 .notice{flex:none;background:var(--tint);border-bottom:1px solid var(--line);padding:9px 16px;font-size:13.5px}
 .notice p{max-width:528px;margin:0 auto}
+.getapp{flex:none;background:var(--tint);border-bottom:1px solid var(--line);font-size:13.5px;font-weight:600}
+.getapp div{display:flex;align-items:center;gap:8px;max-width:560px;margin:0 auto;padding:3px 4px 3px 16px}
+.getapp span{flex:1;min-width:0}
+.getapp .go{flex:none;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:700;font-size:13px}
+.getapp .x{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:var(--muted)}
+.getapp .x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 .view{max-width:560px;margin:0 auto;padding:16px 16px 30px;display:grid;gap:26px;align-content:start}
 .view>*{min-width:0}
 .sec{display:grid;gap:10px}
 </style>
+<i class="topcap" aria-hidden="true"></i>
 <claude-header>
   <span class="brand"><span class="wm">Homie<i>z</i><i>z</i><i>z</i></span><span class="when" id="when"></span></span>
   <span class="chip conn" id="status" role="status">Connecting</span>
 </claude-header>
 <div class="notice" id="notice" hidden><p id="notice-text"></p></div>
+<div class="getapp" id="getapp" hidden><div>
+  <span>Get the Homiezzz app</span>
+  <button type="button" class="go" id="getapp-go">Show me how</button>
+  <button type="button" class="x" id="getapp-x" aria-label="Hide this tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div></div>
 
 <main id="main">
 
 <style>
-#v-court{gap:14px}
+#v-court{--ch:calc((min(100vw,560px) - 42px)/2);display:flex;flex-direction:column;gap:14px;min-height:100%;padding-bottom:16px}
+#v-court>*{flex:none}
+#v-court>.court{flex:1 0 auto}
 .prog{display:flex;gap:4px}
 .prog i{flex:1;height:5px;border-radius:3px;background:var(--line)}
 .prog i.ko{margin-left:7px}
@@ -80,7 +104,7 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .nav{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
 .nav:disabled{opacity:.3;cursor:default}
 .nav svg,.pads svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.court{position:relative;aspect-ratio:2/1;margin:3px 5px 6px;container-type:inline-size;border-radius:5px;color:#fff;background:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1.4px) 0 0/8px 8px,linear-gradient(168deg,#2c74ec,#1a53c2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.94),0 0 0 5px rgba(32,102,222,.3),0 24px 34px -26px rgba(6,18,60,.75)}
+.court{position:relative;height:var(--ch);max-height:calc(var(--ch)*1.6);margin:3px 5px 6px;container-type:inline-size;border-radius:5px;color:#fff;background:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1.4px) 0 0/8px 8px,linear-gradient(168deg,#2c74ec,#1a53c2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.94),0 0 0 5px rgba(32,102,222,.3),0 24px 34px -26px rgba(6,18,60,.75)}
 .ln{position:absolute;background:rgba(255,255,255,.94)}
 .ln.sl{left:15.25%;top:0;bottom:0;width:2px}
 .ln.sr{right:15.25%;top:0;bottom:0;width:2px}
@@ -120,7 +144,8 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .champ::before{content:"";flex:none;width:30px;height:30px;border-radius:50%;background:var(--ball);box-shadow:inset -3px -3px 0 rgba(0,0,0,.14)}
 .champ .k{font-size:13px;font-weight:600;color:var(--ball)}
 .champ .n{margin-top:3px;font:400 30px/1.05 var(--display);letter-spacing:.01em;overflow-wrap:anywhere}
-.nextup{display:grid;gap:4px;margin-top:8px}
+.nextup{display:grid;gap:4px;margin-top:auto;padding-top:8px}
+@media (min-height:740px){.plus,.minus{height:66px}.minus{width:66px}.plus{font-size:18px}}
 .nextup h2{font-size:20px}
 </style>
 <section class="view" id="v-court">
@@ -237,18 +262,41 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .name{display:flex;align-items:center;gap:8px;min-width:0}
-.name input,.sched input{width:100%;min-width:0;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.name input,.sched input,.sched select,.box input[type="text"]{display:block;width:100%;min-width:0;max-width:100%;height:46px;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background-color:var(--surface);font:500 16px/44px var(--body);color:var(--ink);text-align:left;-webkit-appearance:none;appearance:none}
+.name input{font-weight:400}
+input::-webkit-date-and-time-value{text-align:left}
+.sched select{padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f8db5' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:18px}
 .sched{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.sched label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
-.sched label:first-child{grid-column:1/-1}
+.sched label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;font-size:13px;font-weight:600;color:var(--muted)}
+.sched label.wide{grid-column:1/-1}
 input:disabled,select:disabled{opacity:.6}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
+.btns:empty{display:none}
 .btn{min-height:50px;padding:0 18px;border-radius:14px;border:1.5px solid var(--accent);background:var(--accent);color:var(--bg);font-weight:700}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .btn.ghost{background:none;border-color:var(--line);color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:default}
 .box{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .box textarea{width:100%;min-height:190px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px;line-height:1.4}
+.box input[type="text"],.box .sched input,.box .sched select{background-color:var(--bg)}
 .rules{display:grid;gap:6px;padding:0 0 0 18px;color:var(--muted);font-size:14px}
+.tally{display:grid;gap:11px}
+.tl{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.tl .nm{flex:1;min-width:0;font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
+.tl .ct{font:400 21px/1 var(--display);letter-spacing:.02em}
+.tl .ct.zero{font:500 13px/1.2 var(--body);letter-spacing:0;color:var(--muted)}
+.tl .bar{flex:0 0 100%;height:5px;margin-top:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.tl .bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.hist{border-top:1px solid var(--line)}
+.hr{display:grid;grid-template-columns:58px minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.hr .d,.hr .w{display:grid;gap:2px;min-width:0}
+.hr .d b{font:400 18px/1 var(--display);letter-spacing:.03em}
+.hr .w b{font-weight:600;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}
+.hr .w b.none{font-weight:500;color:var(--muted)}
+.hr small{font-size:12.5px;line-height:1.3;color:var(--muted)}
+.hr small:empty{display:none}
+.del{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--warn)}
+.del svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 </style>
 <section class="view" id="v-players" hidden>
   <div class="sec">
@@ -264,11 +312,21 @@ input:disabled,select:disabled{opacity:.6}
     <div class="names" id="names"></div>
   </div>
   <div class="sec">
-    <h2>Schedule</h2>
+    <h2>When and where</h2>
     <div class="sched">
-      <label for="cfg-date">Date<input type="date" id="cfg-date"></label>
+      <label class="wide" for="cfg-date">Date<input type="date" id="cfg-date"></label>
+      <label class="wide" for="cfg-court">Court<select id="cfg-court"></select></label>
       <label for="cfg-start">First match starts<input type="time" id="cfg-start" value="09:00"></label>
       <label for="cfg-slot">Minutes per match<input type="number" id="cfg-slot" min="5" max="90" step="5" value="15" inputmode="numeric"></label>
+    </div>
+    <div class="box" id="court-add" hidden>
+      <label class="cap" for="court-name">Name of the court</label>
+      <input type="text" id="court-name" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <p class="hint" id="court-hint" hidden></p>
+      <div class="btns">
+        <button type="button" class="btn" id="court-save">Add court</button>
+        <button type="button" class="btn ghost" id="court-cancel">Cancel</button>
+      </div>
     </div>
   </div>
   <div class="sec">
@@ -282,17 +340,92 @@ input:disabled,select:disabled{opacity:.6}
       <textarea id="copy-text" readonly></textarea>
     </div>
     <div class="box" id="new-box" hidden>
-      <p>Clear every score and line-up for a new tournament? The names stay.</p>
+      <p>Clear every score and line-up for a new tournament? The names stay. The tournament that was played is kept under Where we played.</p>
       <div class="btns">
         <button type="button" class="btn" id="new-yes">Clear scores</button>
         <button type="button" class="btn ghost" id="new-no">Keep them</button>
       </div>
     </div>
   </div>
+  <div class="sec" id="played">
+    <div class="head"><h2>Where we played</h2><button type="button" class="link" id="hist-edit" hidden>Edit</button></div>
+    <p class="cap" id="hist-cap"></p>
+    <div class="tally" id="tally"></div>
+    <div class="hist" id="hist" hidden></div>
+    <div class="btns"><button type="button" class="btn ghost" id="hist-add-open">Add an earlier date</button></div>
+    <div class="box" id="hist-add" hidden>
+      <div class="sched">
+        <label class="wide" for="hist-date">Date<input type="date" id="hist-date"></label>
+        <label class="wide" for="hist-court">Court<select id="hist-court"></select></label>
+      </div>
+      <p class="hint" id="hist-hint" hidden></p>
+      <div class="btns">
+        <button type="button" class="btn" id="hist-save">Save</button>
+        <button type="button" class="btn ghost" id="hist-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.about{display:flex;align-items:center;gap:14px}
+.about img{flex:none;width:66px;height:66px;border-radius:16px;box-shadow:0 10px 20px -12px rgba(6,18,60,.7)}
+.about div{display:grid;gap:4px;min-width:0}
+.steps{display:grid;gap:8px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:22px minmax(0,1fr) 26px;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:15px;line-height:1.35}
+.steps li::before{content:counter(s);font:400 24px/1 var(--display);color:var(--muted)}
+.steps svg{width:26px;height:26px;fill:none;stroke:var(--accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.coach{position:fixed;z-index:60;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:16px 20px 96px;border:0;border-radius:0;background:rgba(5,14,44,.95);color:#fff;text-align:center}
+.coach.top{justify-content:flex-start;padding:84px 20px 16px}
+.coach b{font:400 28px/1.1 var(--display);letter-spacing:.02em}
+.coach span{max-width:30ch;font-size:15.5px;line-height:1.4}
+.coach small{font-size:13px;opacity:.7}
+.coach svg{width:46px;height:46px;margin-top:6px;fill:none;stroke:var(--ball);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;animation:nudge .7s ease-in-out infinite alternate}
+.coach.top svg{order:-1;margin:0 0 6px;rotate:180deg}
+@keyframes nudge{to{translate:0 9px}}
+/* The maker's plate follows the osAre style sheet: white ground, the three accents side by side with a white gap, black text. */
+.credit{display:grid;justify-items:center;gap:5px;padding:0 18px 20px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;color:#000;text-align:center;font-family:"Century Gothic",CenturyGothic,Outfit,var(--body)}
+.credit .tri{display:flex;gap:2px;justify-self:stretch;height:6px;margin:0 -18px 14px;background:#fff}
+.credit .tri i{flex:1}
+.credit .tri i:nth-child(1){background:#16AF90}
+.credit .tri i:nth-child(2){background:#87D0EB}
+.credit .tri i:nth-child(3){background:#D3DE7D}
+.credit .by{font-size:13px}
+.credit img{width:min(236px,72%);height:auto;margin:-6px 0 -4px}
+.credit .co{font-weight:700;font-size:16px}
+.credit .what{max-width:32ch;font-size:13.5px;line-height:1.4}
+.credit a{margin-top:6px;padding:4px 0;color:#000;font-weight:700;font-size:14.5px;text-underline-offset:3px}
+</style>
+<section class="view" id="v-info" hidden>
+  <div class="about">
+    <img src="icon-192.png" alt="" width="66" height="66">
+    <div>
+      <h2>Homiezzz Padel</h2>
+      <p class="cap">The live scoreboard of our mini padel tournament. Version 3.0, January 2027.</p>
+    </div>
+  </div>
   <div class="sec" id="install" hidden>
-    <h2>Put it on your phone</h2>
-    <p class="cap" id="install-text"></p>
-    <div class="btns"><button type="button" class="btn" id="install-btn" hidden>Install app</button></div>
+    <h2 id="install-title">Put it on your home screen</h2>
+    <p id="install-text"></p>
+    <ol class="steps" id="ios-steps" hidden>
+      <li><span>Tap <b>Share</b> in the Safari bar. On newer iPhones it sits behind the button with the three dots.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5.5a1 1 0 00-1 1v8a1 1 0 001 1h13a1 1 0 001-1v-8a1 1 0 00-1-1H17"/></svg></li>
+      <li><span>Scroll down and tap <b>Add to Home Screen</b>.</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></li>
+      <li><span>Tap <b>Add</b>. Leave Open as Web App switched on.</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></li>
+    </ol>
+    <div class="btns">
+      <button type="button" class="btn" id="install-btn" hidden>Install app</button>
+      <a class="btn" id="open-safari" href="#info" hidden>Open in Safari</a>
+      <a class="btn" id="open-chrome" href="#info" hidden>Open in Chrome</a>
+      <button type="button" class="btn" id="ios-show" hidden>Show me where to tap</button>
+      <button type="button" class="btn ghost" id="copy-link" hidden>Copy the link</button>
+    </div>
+    <p class="cap" id="install-note" hidden></p>
+  </div>
+  <div class="sec" id="share-sec" hidden>
+    <h2>Share the app</h2>
+    <p class="cap">Send the link to the group. Everyone who opens it sees the same live scores, without an account.</p>
+    <div class="btns"><button type="button" class="btn ghost" id="share-app">Share the link</button></div>
+    <p class="cap" id="share-note" hidden></p>
   </div>
   <div class="sec">
     <h2>How it works</h2>
@@ -301,26 +434,50 @@ input:disabled,select:disabled{opacity:.6}
       <li>The final is 1st and 2nd against 3rd and 4th.</li>
       <li>With six players, 3rd and 4th first play 5th and 6th in a semi-final. The winners meet 1st and 2nd in the final.</li>
       <li>With five players, 5th rests during the final.</li>
-      <li>Any knockout line-up can be changed by hand on the court screen.</li>
+      <li>Any knockout line-up can be changed by hand on the Play screen.</li>
+      <li>New tournament on the Setup screen clears the scores and keeps the date, the court and the champions under Where we played.</li>
     </ul>
+  </div>
+  <div class="sec" id="know-sec" hidden>
+    <h2>Good to know</h2>
+    <ul class="rules">
+      <li>Everyone with the link can enter and change names and scores, so share it with the group only.</li>
+      <li>The app stores the names, scores and courts you enter, and nothing else.</li>
+    </ul>
+  </div>
+  <div class="credit">
+    <i class="tri" aria-hidden="true"><i></i><i></i><i></i></i>
+    <p class="by">Developed by</p>
+    <img src="osare-logo.png" alt="osAre" width="900" height="324">
+    <p class="co">osAre Dutch Caribbean B.V.</p>
+    <p class="what">Data, analytics and AI consultancy in Willemstad, Curaçao.</p>
+    <a href="https://osare.ai" target="_blank" rel="noopener">osare.ai</a>
   </div>
 </section>
 
 </main>
 
 <style>
-.tabs{flex:none;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs div{display:grid;grid-template-columns:repeat(4,1fr);max-width:560px;margin:0 auto}
-.tab{position:relative;display:grid;justify-items:center;gap:3px;padding:9px 4px 8px;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:600}
+.tabs{flex:none;background:var(--surface);border-top:1px solid var(--line);padding-bottom:max(2px,calc(env(safe-area-inset-bottom) - 12px))}
+.tabs div{display:grid;grid-template-columns:repeat(5,1fr);max-width:560px;margin:0 auto}
+.tab{position:relative;display:grid;justify-items:center;gap:3px;padding:9px 2px 8px;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:600}
 .tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-current="page"]{color:var(--ink)}
 .tab[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:50%;width:30px;height:3px;margin-left:-15px;border-radius:0 0 3px 3px;background:var(--ink)}
 </style>
+<button type="button" class="coach" id="coach" hidden>
+  <b>Tap Share in the Safari bar</b>
+  <span id="coach-text">It is in the bar at the bottom. If you see three dots there, tap those first, then Share. After that, Add to Home Screen.</span>
+  <small>Tap anywhere to close</small>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.5 12.5L12 19l6.5-6.5"/></svg>
+</button>
+
 <nav class="tabs" aria-label="Screens"><div>
-  <a class="tab" href="#court" id="tab-court"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="1"/><path d="M12 4v16M6.5 6v12M17.5 6v12M6.5 12h11"/></svg>Court</a>
+  <a class="tab" href="#court" id="tab-court"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="1"/><path d="M12 4v16M6.5 6v12M17.5 6v12M6.5 12h11"/></svg>Play</a>
   <a class="tab" href="#matches" id="tab-matches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="17.5" r="1.2"/></svg>Matches</a>
   <a class="tab" href="#ranking" id="tab-ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-7h6v7M9 20V6h6v14M15 20v-9h6v9M2 20h20"/></svg>Ranking</a>
-  <a class="tab" href="#players" id="tab-players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6M15.5 5.2a3.2 3.2 0 010 5.6M17.5 14.3c2.1.7 3.5 2.6 3.5 5.2"/></svg>Players</a>
+  <a class="tab" href="#players" id="tab-players"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>Setup</a>
+  <a class="tab" href="#info" id="tab-info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.4v.2"/></svg>Info</a>
 </div></nav>
 
 <script src="config.js"></script>
@@ -431,8 +588,17 @@ function summary(n, docs, dateText, nm) {
 /*LOGIC-END*/
 
 // ---------- state ----------
-var KEY_LOCAL = 'hz-padel-local-v1', KEY_PEND = 'hz-padel-pending-v1', KEY_CACHE = 'hz-padel-cache-v1';
-var COLS = ['config', 'players', 'matches'], VIEWS = ['court', 'matches', 'ranking', 'players'];
+var KEY_LOCAL = 'hz-padel-local-v1', KEY_PEND = 'hz-padel-pending-v1', KEY_CACHE = 'hz-padel-cache-v1', KEY_TIP = 'hz-padel-tip-v1';
+var COLS = ['config', 'players', 'matches', 'courts', 'history'], VIEWS = ['court', 'matches', 'ranking', 'players', 'info'];
+var ALIAS = { play: 'court', setup: 'players', install: 'info', about: 'info' };
+// The courts the group plays at. More can be added on the Setup screen, they are shared with everyone.
+var COURTS = ['Padel X Curaçao', 'Ultimate Padel Curaçao', 'Just Padel', 'Van Engelen Padel', 'Epic Padel Curaçao'];
+var UA = navigator.userAgent || '';
+var IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var ANDROID = /Android/i.test(UA);
+var STANDALONE = navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+var LINK = location.origin + location.pathname, LINK_IN = LINK + '#install';
+if (STANDALONE) document.documentElement.classList.add('app');
 var S = { docs: {}, ro: false };
 var server = {}, pending = {}, busy = {}, confirmed = {}, timers = {}, tries = {};
 var inClaude = !!(window.claude && typeof window.claude.use === 'function');
@@ -440,7 +606,7 @@ var rawDb = typeof window.HOMIEZZZ_DB === 'string' ? window.HOMIEZZZ_DB.trim().r
 var DB = /^https:\/\/[a-z0-9-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(rawDb) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(rawDb) ? rawDb : '';
 var kind = inClaude ? 'claude' : (DB ? 'firebase' : 'local');
 var backend = null, cdb = null, link = 'wait', stalled = false, saveErr = false, refused = false, everSnap = false, builtN = 0, installEvt = null;
-var ui = { focus: null, edit: false, draft: null, pop: null };
+var ui = { focus: null, edit: false, draft: null, pop: null, hist: false, sig: '' };
 var R = {}, P = {}, NX = null;
 
 function $(id) { return document.getElementById(id); }
@@ -461,6 +627,7 @@ function savePending() { saveJSON(KEY_PEND, Object.keys(pending).length ? { t: D
 function allConfirmed() { return COLS.every(function (c) { return confirmed[c]; }); }
 
 // Shared data is untrusted: keep only the fields and shapes this app understands.
+function tidy(v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
 function clean(col, data) {
   var o = {};
   if (!data || typeof data !== 'object') return o;
@@ -470,6 +637,13 @@ function clean(col, data) {
     if (typeof data.date === 'string') o.date = data.date.slice(0, 10);
     if (typeof data.start === 'string') o.start = data.start.slice(0, 5);
     if (Number.isInteger(data.slot)) o.slot = data.slot;
+    if (tidy(data.court, 40)) o.court = tidy(data.court, 40);
+  } else if (col === 'courts') {
+    if (tidy(data.name, 40)) o.name = tidy(data.name, 40);
+  } else if (col === 'history') {
+    if (tidy(data.court, 40)) o.court = tidy(data.court, 40);
+    if (data.n === 4 || data.n === 5 || data.n === 6) o.n = data.n;
+    if (tidy(data.champs, 60)) o.champs = tidy(data.champs, 60);
   } else {
     if (Number.isInteger(data.a) && Number.isInteger(data.b) && data.a >= 0 && data.b >= 0 && data.a <= 99 && data.b <= 99) { o.a = data.a; o.b = data.b; }
     var p = typeof data.p === 'string' ? data.p : (Array.isArray(data.p) ? data.p.join('') : '');
@@ -488,10 +662,15 @@ function cfg() {
     n: c.n === 4 || c.n === 5 ? c.n : 6,
     date: /^\d{4}-\d\d-\d\d$/.test(c.date || '') ? c.date : today(),
     start: /^\d\d:\d\d$/.test(c.start || '') ? c.start : '09:00',
-    slot: Number.isInteger(c.slot) && c.slot >= 5 && c.slot <= 90 ? c.slot : 15
+    slot: Number.isInteger(c.slot) && c.slot >= 5 && c.slot <= 90 ? c.slot : 15,
+    court: typeof c.court === 'string' ? c.court : ''
   };
 }
-function setCfg(patch) { put('config/main', Object.assign(cfg(), patch)); }
+function setCfg(patch) {
+  var c = Object.assign(cfg(), patch);
+  if (!c.court) delete c.court;                     // no court chosen is stored as no field at all
+  put('config/main', c);
+}
 function clock(start, slot, i) {
   var p = start.split(':').map(Number), t = (p[0] * 60 + p[1] + slot * i) % 1440;
   return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
@@ -499,6 +678,12 @@ function clock(start, slot, i) {
 function longDate(iso) {
   var p = iso.split('-').map(Number);
   try { return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/,/g, ''); }
+  catch (e) { return iso; }
+}
+function shortDate(iso, year) {
+  var p = iso.split('-').map(Number), opt = { weekday: 'short', day: 'numeric', month: 'short' };
+  if (year) opt.year = 'numeric';
+  try { return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-GB', opt).replace(/,/g, ''); }
   catch (e) { return iso; }
 }
 function nm(L) {
@@ -609,8 +794,9 @@ function setReadOnly() {
   if (S.ro) return;
   S.ro = true; saveErr = false;
   Object.keys(pending).forEach(function (k) { delete pending[k]; });
-  savePending(); COLS.forEach(applyServer); ui.edit = false; ui.draft = null;
-  $('new-box').hidden = true; paint();
+  savePending(); COLS.forEach(applyServer); ui.edit = false; ui.draft = null; ui.hist = false;
+  ['new-box', 'court-add', 'hist-add'].forEach(function (id) { $(id).hidden = true; });
+  paint();
 }
 
 // Inside Claude the scores live in the page's own shared store.
@@ -855,6 +1041,97 @@ function paintRank(n, left) {
     : '1st and 2nd play the final together against 3rd and 4th.' + (n === 5 ? ' 5th rests.' : ''));
   $('tie-note').hidden = !anyTie;
 }
+// ---------- courts, and where we played ----------
+function lower(s) { return s.toLowerCase(); }
+function courtList() {
+  var seen = {}, out = [];
+  function add(name, id) { var k = lower(name); if (!name || seen[k]) return; seen[k] = 1; out.push({ name: name, id: id || '' }); }
+  COURTS.forEach(function (name) { add(name); });
+  Object.keys(S.docs).sort().forEach(function (p) { if (p.indexOf('courts/') === 0) add(S.docs[p].name || '', p.slice(7)); });
+  return out;
+}
+function anyPlayed(n) { return order(n).some(function (id) { return played(S.docs['matches/' + id]); }); }
+// Every tournament on record, newest first. The one on the board now is shown with them, and counts once a match has a score.
+function games(c) {
+  var any = anyPlayed(c.n), list = [];
+  Object.keys(S.docs).forEach(function (p) {
+    if (p.indexOf('history/') !== 0) return;
+    var date = p.slice(8), d = S.docs[p];
+    if (!/^\d{4}-\d\d-\d\d$/.test(date) || (any && date === c.date)) return;
+    list.push({ date: date, court: d.court || '', n: d.n || 0, champs: d.champs || '', cur: false, counts: true });
+  });
+  if (any || (c.court && c.date >= today())) {
+    var ch = champions(c.n, S.docs);
+    list.push({ date: c.date, court: c.court, n: c.n, champs: ch ? teamLabel(ch, nm) : '', cur: true, counts: any });
+  }
+  list.sort(function (x, y) { return x.date < y.date ? 1 : x.date > y.date ? -1 : (x.cur ? -1 : 1); });
+  return list;
+}
+function fillCourts(sel, names, value, addLabel) {
+  var sig = names.join('\n') + '\n\n' + addLabel;
+  if (sel.dataset.sig !== sig) {
+    var keep = sel.value;
+    sel.dataset.sig = sig; sel.textContent = '';
+    sel.appendChild(h('option', { value: '', text: 'Choose a court' }));
+    names.forEach(function (name) { sel.appendChild(h('option', { value: name, text: name })); });
+    if (addLabel) sel.appendChild(h('option', { value: '+', text: addLabel }));
+    sel.value = keep; if (sel.selectedIndex < 0) sel.value = '';
+  }
+  if (value !== null && document.activeElement !== sel && sel.value !== value) sel.value = value;
+}
+function cross() {
+  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', 'M6 6l12 12M18 6L6 18'); svg.appendChild(path);
+  return svg;
+}
+function paintWhere(c, ro) {
+  var courts = courtList(), names = courts.map(function (x) { return x.name; });
+  var pick = names.slice();
+  if (c.court && names.map(lower).indexOf(lower(c.court)) < 0) pick.push(c.court);
+  fillCourts($('cfg-court'), pick, c.court, ro ? '' : 'Add another court');
+  $('cfg-court').disabled = ro;
+  fillCourts($('hist-court'), names, null, '');
+  var list = games(c), td = today(), sig = JSON.stringify([list, courts, ui.hist, ro, td]);
+  if (sig === ui.sig) return;
+  ui.sig = sig;
+  var counted = list.filter(function (g) { return g.counts; }), by = {}, max = 1;
+  courts.forEach(function (x) { by[lower(x.name)] = { name: x.name, id: x.id, k: 0 }; });
+  counted.forEach(function (g) {
+    if (!g.court) return;
+    var r = by[lower(g.court)] || (by[lower(g.court)] = { name: g.court, id: '', k: 0 });
+    r.k++; max = Math.max(max, r.k);
+  });
+  var rows = Object.keys(by).map(function (k) { return by[k]; }), used = rows.filter(function (r) { return r.k; }).length, total = counted.length;
+  rows.sort(function (x, y) { return y.k - x.k || (x.name < y.name ? -1 : 1); });
+  setText($('hist-cap'), total
+    ? total + (total === 1 ? ' tournament' : ' tournaments') + ' on record' + (used ? ' at ' + used + (used === 1 ? ' court' : ' courts') : '') + ', since ' + shortDate(counted[counted.length - 1].date, true) + '.'
+    : 'Nothing on record yet. A tournament is kept here when you start a new one. Earlier dates can be added by hand.');
+  var tally = $('tally'), hist = $('hist'), canDel = !ro && (list.some(function (g) { return !g.cur; }) || courts.some(function (x) { return x.id; }));
+  if (!canDel) ui.hist = false;
+  $('hist-edit').hidden = !canDel; setText($('hist-edit'), ui.hist ? 'Done' : 'Edit');
+  $('hist-add-open').hidden = ro;
+  tally.textContent = '';
+  rows.forEach(function (r) {
+    var kids = [h('span', { class: 'nm', text: r.name }), h('span', { class: r.k ? 'ct' : 'ct zero', text: r.k ? String(r.k) : 'Not yet' })];
+    if (ui.hist && r.id) kids.push(h('button', { type: 'button', class: 'del', 'aria-label': 'Take ' + r.name + ' off the list of courts', data: { del: 'courts/' + r.id } }, [cross()]));
+    if (r.k) { var fill = h('i'); fill.style.width = Math.round(100 * r.k / max) + '%'; kids.push(h('span', { class: 'bar' }, [fill])); }
+    tally.appendChild(h('div', { class: 'tl' }, kids));
+  });
+  hist.textContent = ''; hist.hidden = !list.length;
+  list.forEach(function (g) {
+    var p = g.date.split('-').map(Number), dm = g.date, meta = [];
+    try { dm = new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) {}
+    if (g.cur) meta.push(g.date > td ? 'Next up' : g.date === td ? 'Today' : 'On the board now');
+    if (g.n && g.counts) meta.push(g.n + ' players');
+    if (g.champs) meta.push('Champions ' + g.champs);
+    var kids = [
+      h('span', { class: 'd' }, [h('b', { text: dm }), h('small', { text: String(p[0]) })]),
+      h('span', { class: 'w' }, [h('b', { class: g.court ? '' : 'none', text: g.court || 'Court not noted' }), h('small', { text: meta.join(', ') })])
+    ];
+    if (ui.hist && !g.cur) kids.push(h('button', { type: 'button', class: 'del', 'aria-label': 'Remove ' + shortDate(g.date, true), data: { del: 'history/' + g.date } }, [cross()]));
+    hist.appendChild(h('div', { class: 'hr' }, kids));
+  });
+}
 function paintStatus() {
   var cls = 'conn', txt = 'Connecting', note = '';
   if (kind === 'local') {
@@ -877,7 +1154,7 @@ function paint() {
   var c = cfg(), n = c.n;
   if (n !== builtN) layout(n);
   var left = roundLeft(n, S.docs), ro = S.ro;
-  setText($('when'), longDate(c.date));
+  setText($('when'), c.court ? shortDate(c.date) + ' at ' + c.court : longDate(c.date));
   var cur = paintCourt(c, left);
   order(n).forEach(function (id) { paintRow(R[id], info(id, c), cur); });
   setText($('round-cap'), n === 4 ? 'Three matches. Everyone partners every other player once.'
@@ -899,10 +1176,12 @@ function paint() {
   });
   setVal('cfg-date', c.date); setVal('cfg-start', c.start); setVal('cfg-slot', String(c.slot));
   $('new').disabled = ro;
+  paintWhere(c, ro);
   paintStatus();
 }
 function show() {
   var v = (location.hash || '').replace('#', '');
+  v = ALIAS[v] || v;
   if (VIEWS.indexOf(v) < 0) v = 'court';
   VIEWS.forEach(function (x) {
     $('v-' + x).hidden = x !== v;
@@ -985,32 +1264,150 @@ function wire() {
   var canShare = !inClaude && typeof navigator.share === 'function';
   if (canShare) $('copy').textContent = 'Share results';
   $('copy').addEventListener('click', function () {
-    var c = cfg(), text = summary(c.n, S.docs, longDate(c.date), nm);
+    var c = cfg(), text = summary(c.n, S.docs, longDate(c.date) + (c.court ? ', ' + c.court : ''), nm);
     if (!canShare) return copyText(text);
     navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') copyText(text); });
   });
   $('new').addEventListener('click', function () { $('new-box').hidden = !$('new-box').hidden; });
   $('new-no').addEventListener('click', function () { $('new-box').hidden = true; });
   $('new-yes').addEventListener('click', function () {
+    var c = cfg(), ch = champions(c.n, S.docs);
     $('new-box').hidden = true; ui.focus = null; ui.edit = false; ui.draft = null;
+    if (anyPlayed(c.n)) {                           // keep where and when it was played, and who won
+      var rec = { n: c.n };
+      if (c.court) rec.court = c.court;
+      if (ch) rec.champs = teamLabel(ch, nm).slice(0, 60);
+      put('history/' + c.date, rec);
+    }
     Object.keys(S.docs).forEach(function (p) { if (p.indexOf('matches/') === 0) put(p, null); });
-    setCfg({ date: today() });
+    setCfg({ date: today(), court: '' });
+  });
+  // courts
+  function addCourt() {
+    var name = tidy($('court-name').value, 40), hit = '';
+    if (!name) { setText($('court-hint'), 'Type the name of the court first.'); $('court-hint').hidden = false; return; }
+    courtList().forEach(function (x) { if (lower(x.name) === lower(name)) hit = x.name; });
+    if (!hit) put('courts/c' + Date.now().toString(36), { name: name });
+    $('court-add').hidden = true; setCfg({ court: hit || name });
+  }
+  $('cfg-court').addEventListener('change', function (ev) {
+    if (ev.target.value !== '+') { $('court-add').hidden = true; return setCfg({ court: ev.target.value }); }
+    ev.target.value = cfg().court; if (ev.target.selectedIndex < 0) ev.target.value = '';
+    $('court-add').hidden = false; $('court-hint').hidden = true; $('court-name').value = ''; $('court-name').focus();
+  });
+  $('court-save').addEventListener('click', addCourt);
+  $('court-name').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addCourt(); } });
+  $('court-cancel').addEventListener('click', function () { $('court-add').hidden = true; });
+  // where we played
+  $('hist-edit').addEventListener('click', function () { ui.hist = !ui.hist; paint(); });
+  $('played').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.del'), path = b && b.dataset.del;
+    if (path && /^(courts|history)\//.test(path)) put(path, null);
+  });
+  $('hist-add-open').addEventListener('click', function () {
+    var box = $('hist-add');
+    box.hidden = !box.hidden; $('hist-hint').hidden = true;
+    if (!box.hidden) { $('hist-date').max = today(); $('hist-date').value = ''; $('hist-court').value = ''; }
+  });
+  $('hist-cancel').addEventListener('click', function () { $('hist-add').hidden = true; });
+  $('hist-save').addEventListener('click', function () {
+    var date = $('hist-date').value, court = $('hist-court').value, msg = '';
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) msg = 'Pick the date first.';
+    else if (date > today()) msg = 'That date is still to come. Set the next tournament under When and where.';
+    else if (!court) msg = 'Choose the court.';
+    if (msg) { setText($('hist-hint'), msg); $('hist-hint').hidden = false; return; }
+    put('history/' + date, Object.assign({}, S.docs['history/' + date] || {}, { court: court }));
+    $('hist-add').hidden = true;
   });
 }
-// Outside Claude the page can be kept on the home screen and opens like an app.
-function homeScreen() {
+// An installed iPhone app can get a window that stops short of the bottom of the screen. Measure it and hand the full height to the page.
+function fit() {
+  if (!STANDALONE || !/iPhone|iPod/.test(UA)) return;
+  var root = document.documentElement, tall = Math.max(screen.width, screen.height), wide = Math.min(screen.width, screen.height);
+  var full = window.innerWidth <= window.innerHeight ? tall : wide, gap = full - root.clientHeight;
+  if (gap > 1 && gap <= 90) root.style.setProperty('--fullh', full + 'px'); else root.style.removeProperty('--fullh');
+}
+// Outside Claude the page can be kept on the home screen and opens like an app. A phone does not let a page install itself,
+// so this brings everyone as close as their phone allows: a real install button on Android, the right browser and the three taps on iPhone.
+function installUi() {
   if (inClaude || !/^https?:$/.test(location.protocol)) return;
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
-  var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  if (standalone) return;
-  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  $('install').hidden = false;
-  $('install-text').textContent = ios
-    ? 'Open this page in Safari, tap Share, then Add to Home Screen. It then opens full screen like any other app.'
-    : 'Open the browser menu and tap Add to Home screen or Install app. It then opens full screen like any other app.';
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; $('install-btn').hidden = false; });
-  $('install-btn').addEventListener('click', function () { if (installEvt) { installEvt.prompt(); installEvt = null; $('install-btn').hidden = true; } });
-  window.addEventListener('appinstalled', function () { $('install').hidden = true; });
+  var inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|LinkedInApp|MicroMessenger|TikTok|musical_ly|Pinterest|WhatsApp/i.test(UA) || (ANDROID && /; wv\)/.test(UA));
+  var otherIos = IOS && (inApp || /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\/|YaBrowser/i.test(UA) || !/Safari\//.test(UA) || !/Version\//.test(UA));
+  var mobile = IOS || ANDROID, done = STANDALONE, tipOff = !!loadJSON(KEY_TIP);
+  function say(id, t) { $(id).hidden = !t; setText($(id), t); }
+  function draw() {
+    var on = {}, title = 'Put it on your home screen', text;
+    if (done) {
+      title = 'On your home screen';
+      text = STANDALONE ? 'You opened Homiezzz as an app. Nothing more to do on this phone.' : 'Installed. From now on open Homiezzz from your home screen.';
+    } else if (IOS && otherIos) {
+      text = 'On an iPhone this goes through Safari. Open this page in Safari and the three steps are waiting there.';
+      on['open-safari'] = on['copy-link'] = true;
+    } else if (IOS) {
+      text = 'Three taps in Safari and Homiezzz sits between your other apps. An iPhone does not let an app do these taps for you.';
+      on['ios-show'] = true;
+    } else if (installEvt) {
+      text = mobile ? 'One tap and Homiezzz sits between your other apps.' : 'Install it on this computer, or open the link on your phone and install it there.';
+      on['install-btn'] = true; on['copy-link'] = !mobile;
+    } else if (ANDROID && inApp) {
+      text = 'You are in the browser of another app. Open this page in Chrome and install it from there.';
+      on['open-chrome'] = on['copy-link'] = true;
+    } else if (ANDROID) {
+      text = 'Open the browser menu with the three dots, then tap Add to Home screen or Install app.';
+    } else {
+      text = 'Open the link on your phone. The steps for iPhone and Android are waiting there.';
+      on['copy-link'] = true;
+    }
+    setText($('install-title'), title); setText($('install-text'), text);
+    $('ios-steps').hidden = !(IOS && !otherIos && !done);
+    ['install-btn', 'open-safari', 'open-chrome', 'ios-show', 'copy-link'].forEach(function (id) { $(id).hidden = !on[id]; });
+    $('getapp').hidden = !mobile || done || tipOff;
+    setText($('getapp-go'), installEvt ? 'Install' : 'Show me how');
+  }
+  function ask() {
+    var e = installEvt;
+    if (!e) return;
+    installEvt = null; draw();
+    try { e.prompt(); } catch (x) {}
+  }
+  function copyLink(btn, noteId) {
+    var label = btn.textContent, fail = function () { say(noteId, 'Copying did not work here. The link is ' + LINK_IN); };
+    try {
+      navigator.clipboard.writeText(LINK_IN).then(function () {
+        say(noteId, ''); btn.textContent = 'Link copied';
+        setTimeout(function () { btn.textContent = label; }, 2600);
+      }, fail);
+    } catch (e) { fail(); }
+  }
+  $('install').hidden = false; $('share-sec').hidden = false; $('know-sec').hidden = kind !== 'firebase';
+  $('open-safari').href = 'x-safari-' + LINK_IN;
+  $('open-chrome').href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end';
+  $('open-safari').addEventListener('click', function () {
+    setTimeout(function () { if (!document.hidden) say('install-note', 'Safari did not open? Copy the link and paste it in Safari.'); }, 1800);
+  });
+  $('open-chrome').addEventListener('click', function () {
+    setTimeout(function () { if (!document.hidden) say('install-note', 'Chrome did not open? Copy the link and paste it in Chrome.'); }, 1800);
+  });
+  $('copy-link').addEventListener('click', function () { copyLink($('copy-link'), 'install-note'); });
+  $('share-app').addEventListener('click', function () {
+    if (typeof navigator.share !== 'function') return copyLink($('share-app'), 'share-note');
+    navigator.share({ title: 'Homiezzz Padel', text: 'The Homiezzz padel scoreboard', url: LINK_IN }).catch(function (e) { if (!e || e.name !== 'AbortError') copyLink($('share-app'), 'share-note'); });
+  });
+  if (typeof navigator.share !== 'function') $('share-app').textContent = 'Copy the link';
+  $('install-btn').addEventListener('click', ask);
+  $('getapp-go').addEventListener('click', function () { if (installEvt) ask(); else { location.hash = '#info'; show(); } });
+  $('getapp-x').addEventListener('click', function () { tipOff = true; saveJSON(KEY_TIP, 1); draw(); });
+  $('ios-show').addEventListener('click', function () {
+    var pad = /iPad/.test(UA) || navigator.platform === 'MacIntel';
+    $('coach').classList.toggle('top', pad);
+    if (pad) setText($('coach-text'), 'It is at the top right of the screen. After that, Add to Home Screen.');
+    $('coach').hidden = false; $('coach').focus();
+  });
+  $('coach').addEventListener('click', function () { $('coach').hidden = true; $('ios-show').focus(); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; draw(); });
+  window.addEventListener('appinstalled', function () { installEvt = null; done = true; draw(); });
+  draw();
 }
 
 // ---------- start ----------
@@ -1032,7 +1429,8 @@ function start(hot) {
   if (hot && hot.focus) { ui.focus = hot.focus; paint(); }
   var hc = window.claude && window.claude.hot;
   if (hc && typeof hc.snapshot === 'function') hc.snapshot(function () { return { pending: JSON.parse(JSON.stringify(pending)), focus: ui.focus }; });
-  homeScreen();
+  fit(); installUi();
+  ['resize', 'orientationchange', 'pageshow'].forEach(function (ev) { window.addEventListener(ev, fit); });
   connect();
 }
 var hotApi = window.claude && window.claude.hot;
